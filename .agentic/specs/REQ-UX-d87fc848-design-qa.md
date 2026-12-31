@@ -14,7 +14,7 @@ inspected through the Windows accessibility tree and a window screenshot.
 Typography keeps the system UI font and scale settings; menu labels and semantic headings stay readable. Layout
 has one 40px title/menu row, a safe native-control area, a full-width main area, expanded navigation or compact
 rail, and Settings anchored at the bottom. The teal/neutral light and dark tokens and Lucide icons are reused;
-icons are named for assistive technology. Workbench forms are unframed and aligned with a teal enabled primary
+icons are named for assistive technology. Workbench forms sit on a bordered card with a teal enabled primary
 action. About information is in Settings.
 
 ## Interaction and acceptance

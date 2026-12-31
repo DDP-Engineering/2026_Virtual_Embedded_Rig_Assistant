@@ -2,7 +2,7 @@
 
 The workbench's owned ingest queue
 publishes processor results and chunks in one SQLite transaction after verifying
-the source identity. The schema1 SQL stays immutable. Desktop and CLI compose
+the source identity. The database schema stays at version 1 and changes in place before 1.0.0. Desktop and CLI compose
 dedicated Node workers; core remains independent of Electron.
 
 PDF extraction uses pdfjs-dist getTextContent on each page inside the dedicated

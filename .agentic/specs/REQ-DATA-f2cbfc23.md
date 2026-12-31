@@ -126,10 +126,11 @@ before spawn the original registry lookup is resolved again, its canonical ident
   the folder must be a real directory owned by the user without group or other permissions (created 0700); otherwise a
   claim is DENIED `{reason: "leases"}`.
 - One lease file per key: `<sha256(key) first 32 hex>.lease`, JSON `{format: 1, key, kind, alias, pid, app, sessionId,
-  runId, actuates, acquiredAt}`, created complete through a temporary file and an exclusive hard link. Claims of one
+  runId, actuates, acquiredAt, startedAt}` (`startedAt`: the start of the holding process), created complete through a temporary file and an exclusive hard link. Claims of one
   run are taken in key order; a failure releases those already taken.
 - An existing lease is held while its `pid` runs (a signal-0 probe that does not answer ESRCH). A lease of a process that
-  no longer runs is stale: it is removed, and when `actuates` is true the key's state becomes `unknown` with reason
+  no longer runs, a lease taken more than a minute before the computer last started, or one whose `pid` belongs to a
+  process started more than 10 seconds away from `startedAt` is stale: it is removed, and when `actuates` is true the key's state becomes `unknown` with reason
   `holder-lost`. An unreadable or malformed lease is treated as held (BUSY) and never removed.
 - State markers: `<hash>.state`, JSON `{format: 1, key, state: "unknown", since, runId, reason}`. A claim returns the
   markers of its keys; the run receives them as `VERA_RESOURCE_STATE` = JSON `{<alias>: {state, since, runId,

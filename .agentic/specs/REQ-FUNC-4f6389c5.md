@@ -20,8 +20,7 @@ prompt role in one `session.updated` event: `environmentContext` (boolean) and, 
 is true, `environment` (the snapshot). Resolution order for a session (REQ-FUNC-a1cd50fc):
 
 1. a recorded `environmentContext` wins;
-2. a session that recorded choices without `environmentContext`, or that has a
-   `turn.started` but recorded nothing, uses off;
+2. a session that has a `turn.started` but no recorded `environmentContext` uses off;
 3. otherwise the workbench's current setting; it is recorded at the first ordinary request.
 
 Plan-review prompts never carry the block. Later turns, Compact now and a reopened store
@@ -113,7 +112,7 @@ interface's parent, and its `idVendor`, `idProduct`, `manufacturer` and `product
 `usb`, `manufacturer` and `description`. Ports are sorted by name.
 
 **Machine block** (REQ-FUNC-90aa3568), after the Environment block and before the Bypass
-paragraph, identical in both profiles, LF separated:
+paragraph, identical for every set of prompt roles, LF separated:
 
 ```
 Machine (recorded when this session started; not refreshed):
@@ -143,8 +142,8 @@ breakdown.
 
 **Time line** (REQ-FUNC-ccb22310): when the session's recorded choice is on, the runtime
 builds the model's copy of each user message (typed, queued, steering or a parent agent's
-instruction) as `[Local time: YYYY-MM-DD HH:mm <IANA zone> (UTC±HH:MM)]`, a newline, then
-the existing content. Time and zone are the host's at the message's send timestamp. The
+instruction, except a plan review) as `[Local time: YYYY-MM-DD HH:mm <IANA zone> (UTC±HH:MM)]`, a newline, then
+the existing content; a branch note goes before the line. Time and zone are the host's at the message's send timestamp. The
 line is part of the stored model transcript, so every later request sends the same text;
 the `message.user` event keeps the user's text alone (REQ-UX-2ebed62c).
 
@@ -152,7 +151,7 @@ the `message.user` event keeps the user's text alone (REQ-UX-2ebed62c).
 
 - A folder outside any repository: `- Git: not a Git repository`.
 - A Git probe that runs 5 s: `- Git: unavailable`, the request is sent.
-- No ports: `- Serial ports: none found`; PowerShell missing: `- Serial ports: unavailable`.
+- No ports: `- Serial ports: none found`; pnputil and Windows PowerShell both failing: `- Serial ports: unavailable`.
 - Time line in Bucharest on 2026-12-20 at 15:42 local: `[Local time: 2026-12-20 15:42 Europe/Bucharest (UTC+02:00)]`.
 
 ## Verification

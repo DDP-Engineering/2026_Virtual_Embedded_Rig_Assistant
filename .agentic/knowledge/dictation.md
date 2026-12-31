@@ -24,7 +24,7 @@ of workbench and chat-provider settings.
   archive through `DictationModels.installArchive(id, file)`: the same queue, busy rules, space check,
   staging and verification as a download, with no network request. A closed picker returns the current
   snapshot. While it runs the model is `downloading` with `fromFile: true` and no byte progress.
-- Main-side `resolveSelected()` returns `{ id, directory, dtype, language }` or null. The
+- Main-side `resolveSelected()` returns `{ id, directory, dtype, fingerprint, language }` or null. The
   language is `auto` or one of the 99 Whisper language codes shared by both revisions.
 - Format-1 application settings hold optional `dictation` with a nullable selected model id and
   language. Dedicated IPC writes persist through the settings service.
@@ -55,7 +55,7 @@ of workbench and chat-provider settings.
   clears older ones and attempts to finish interrupted removal. Locked removal remains
   retryable in Settings and unavailable to transcription.
 - Metadata snapshots reuse verification while file identities remain stable. Selecting a model
-  and resolving its runtime directory both recheck the installed bytes.
+  rechecks the installed bytes; resolving its runtime directory reuses the verification under the same condition.
 
 - Main admits a single job, pins model and language before permitting microphone access, and blocks
   removal until cleanup. One audio-only request can use the grant. The microphone is released
@@ -65,7 +65,8 @@ of workbench and chat-provider settings.
 - PCM is mono at 16 kHz and limited to 30 seconds. The connection has its own deadline.
   Each transcription reads the app Advanced `dictationTranscriptionTimeout` (30–300 s,
   default 120) and includes loading the model in that worker deadline (REQ-FUNC-5c15647d).
-  Audio stays in memory. The worker checks the pinned file set and hashes before load, disables
+  Audio stays in memory. The worker checks before load that the model files have the fingerprint (file set, sizes and file identities) of
+  the verified ones, disables
   remote model access and exits before the next job starts.
 - Explicit language goes directly to transcription. Automatic language selects the highest
   first-step decoder score among the model's 99 language tokens.

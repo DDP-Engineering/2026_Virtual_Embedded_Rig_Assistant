@@ -1,4 +1,4 @@
-# REQ-DATA-c32834e3 — kicad-tool 0.4.0: command line, work copy, result documents and operations
+# REQ-DATA-c32834e3 — kicad-tool 0.4.1: command line, work copy, result documents and operations
 
 Programs of the official plugin `kicad` (`05_Software/plugins/kicad/`): `kicad-cli`, a find for the
 user's KiCad, and `kicad-tool`, a standard-library PEP 723 script (`scripts/kicad_tool.py` with the
@@ -62,7 +62,7 @@ kicad-tool query --run RUN [--results-dir DIR] [--section NAME] [--filter TEXT] 
 - `diff`: `--against PATH` (a project file or folder, as `--project`) or `--against-rev REV` (a git revision of the
   repository holding the project folder, read with `git archive`); without either it is a `usage` refusal.
 - `jobset`: `--jobset FILE` (default the first `.kicad_jobset` of the project folder, an assumption), `--output ID`.
-- No option passes text to kicad-cli: the helper builds every kicad-cli argument itself, never uses
+- Only the ID of `jobset --output` reaches kicad-cli as given: the helper builds every kicad-cli argument itself, never uses
   `--save-board`, `upgrade`, `--define-var` or `--drawing-sheet`, uses `--variant` only with a variant the project
   defines and `jobset run` only on its rewritten copy (§6.10), and writes outputs only into the work folder.
 
@@ -73,7 +73,7 @@ Each operation reads and copies only what it needs:
 | Role | File | Read by |
 |---|---|---|
 | `project` | `<stem>.kicad_pro` | every operation |
-| `schematic`, `sheet` | the named or `<stem>.kicad_sch` and every sheet file reached from it | all but board exports |
+| `schematic`, `sheet` | the named or `<stem>.kicad_sch` and every sheet file reached from it | all but board exports other than `fab` |
 | `board` | the named or `<stem>.kicad_pcb` | inspect, drc, review-report, diff, jobset and board exports |
 | `rules` | `<stem>.kicad_dru` | drc, review-report, jobset |
 | `library-table`, `library` | `sym-lib-table`, `fp-lib-table` and the project libraries they name | erc, drc, review-report, jobset |
@@ -138,7 +138,7 @@ asked for, `result.json` and `report.md`.
 `result.json` (UTF-8, indented): `format 1, tool, version, operation, status "completed", runId, started, finished,
 kicad {executable, version}, project {folder, name, files: [{path, role, bytes, sha256 (null when not hashed),
 format?, inPlace?}]}, summary {...§6...}, warnings [text], assumptions [text], limits [text], artifacts [{path,
-kind, bytes, sha256}], result, report, libraries? [{table, name, type, uri, status}]`. Paths are relative to the
+kind, bytes}], result, report, libraries? [{table, name, type, uri, status}]`. Paths are relative to the
 working directory with `/`; coordinates are in mm as KiCad reports them.
 
 The printed document is a brief of at most 8 000 UTF-16 units: `format, tool, version, operation, status, runId,
@@ -147,7 +147,7 @@ other types, grouped library issues, the BOM's first rows, the largest nets, exp
 `warnings` and `assumptions` (each cut to 400 units, at most 12), `limits`, `project {folder, name}`, `kicad`,
 `result`, `report`, `sections` (each list of the summary and `project.files` with its length), `artifacts` (paths, at
 most 20), `artifactCount`, `truncated`, and `query` (how to page). When the brief exceeds the bound its longest lists
-are halved until it fits and `truncated` is true. File hashes appear only in `result.json`. `report.md` starts with
+are halved until it fits and `truncated` is true. The brief holds no file hashes. `report.md` starts with
 the summary and the findings by type and ends with the project files and their hashes.
 
 ## 6 Operations
@@ -214,7 +214,7 @@ states that zero violations does not validate function, current capacity, impeda
 | `gerbers` | `pcb export gerbers` (X2, netlist attributes, precision 6) | `exports/gerbers/` | `%TF.FileFunction` per layer matching it, `M02*`, the job file; every copper layer of the board and Edge.Cuts exported |
 | `drill` | `pcb export drill --format excellon --excellon-units mm --excellon-separate-th --generate-report` | `exports/drill/` | `M48`, `M30`, hole counts against the board |
 | `pos` | `pcb export pos --format csv --units mm --side both` and `--exclude-dnp` unless `--include-dnp` | `exports/<stem>-pos.csv` | header; rows against footprints not excluded (nor DNP) |
-| `fab` | gerbers, drill and pos as above | `exports/fab/` | the checks above; a zip of the Gerber and drill files; the preset's BOM and placement |
+| `fab` | gerbers, drill and pos as above | `exports/fab/`, the position file as `exports/pos.csv` | the checks above; a zip of the Gerber and drill files; the preset's BOM and placement |
 | `step`, `glb` | `pcb export step|glb --force --include-tracks --include-pads --include-zones --subst-models` | `exports/<stem>.step|glb` | `ISO-10303-21;` / `glTF` |
 | `ipc2581` | `pcb export ipc2581 --units mm` | `exports/<stem>.xml` | root `IPC-2581` |
 | `odb` | `pcb export odb --units mm --compression zip` | `exports/<stem>.zip` | a zip archive |
@@ -290,7 +290,7 @@ returned, next}` within the brief's bound (`next` null on the last page). Writes
 | Exit | Status | When |
 |---|---|---|
 | 0 | `completed` | the operation ran; violations, findings and failed export checks are results |
-| 2 | `refused` | `usage` (unknown operation, missing required option, diff without a revision), `path` (outside the working directory outside Bypass mode, an existing run folder, no run to query), `project` (no project file, a file KiCad could not read either: malformed, KiCad 5 or older than KiCad 8 or newer than KiCad 10; no schematic or board the operation needs; a project file resolving outside the workbench; git cannot give the revision), `kicad` (no KiCad 10, for every operation but `inspect` and `query`) - before any kicad-cli run of the operation; nothing is left in the results directory |
+| 2 | `refused` | `usage` (unknown operation, missing required option, diff without a revision), `path` (outside the working directory outside Bypass mode, except `--against`, an existing run folder, no run to query), `project` (no project file, a file KiCad could not read either: malformed, KiCad 5 or older than KiCad 8 or newer than KiCad 10; no schematic or board the operation needs; a project file resolving outside the workbench; git cannot give the revision; a refused `--against` path), `kicad` (no KiCad 10, for every operation but `inspect` and `query`) - before any kicad-cli run of the operation; nothing is left in the results directory |
 | 3 | `failed` | `run` (kicad-cli could not start, exited with a code it does not allow, timed out - each call at most 1500 s and all calls of a run within 1700 s - or produced no expected output; the message quotes the last 2000 characters of its output; or any other unexpected error after the copy), `source` (a source changed during the run), `output` (the work folder or the run folder could not be created or written); for `run` and `source` failures no run folder is created, and an `output` failure removes a half-written one |
 
 A refusal or failure prints `{format, tool, version, operation, status, runId?, errors: [{code, path, message}]}`.

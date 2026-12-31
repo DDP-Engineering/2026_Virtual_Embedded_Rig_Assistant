@@ -53,7 +53,7 @@ generation supplies fictional board documents for document and retrieval tests.
   and original physical lines. extractHtml uses a parsed tree with decoded
   entities, block breaks and h1–h6 headings. extractText retains physical lines.
 - chunkDocument packs page, slide and heading paragraphs, splitting oversized text
-  safely: a split prefers the last blank line, then the last space, that fits. With the
+  safely: a split prefers the last blank line, then the last line break, then the last space in the second half of the text that fits. With the
   workbench chunk settings (every ingest) a text file is split as a whole; without settings
   (tests, tools) text windows contain 60 lines/advance 50. CSV chunks repeat the original
   header. locator_json stores page (PDF page or slide number), heading path/slug

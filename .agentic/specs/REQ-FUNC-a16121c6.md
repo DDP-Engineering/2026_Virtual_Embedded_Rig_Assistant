@@ -48,7 +48,7 @@ portable or deb offer/version; the main-derived link stays on the fixed feed ori
 Invalid states produce standard VeraError, never raw updater errors/paths/URLs.
 
 Snapshot: distribution, configured, phase(idle/checking/current/available/downloading/
-ready/deferred/error), offer(version,notes,link), progress0..100 or null, errorCode (NETWORK/INTEGRITY/UNCONFIGURED/INSTALL) or null.
+ready/deferred/error), offer(version,notes,link), progress0..100 or null, errorCode (NETWORK/INTEGRITY/UNCONFIGURED) or null.
 AppEvents: update.available {version,notes}, update.changed {snapshot}.
 Notes are bounded plain text. Update preferences live in settings schemaVersion 1.
 

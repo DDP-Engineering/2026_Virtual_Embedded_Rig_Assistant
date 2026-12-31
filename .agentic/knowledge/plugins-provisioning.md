@@ -58,9 +58,10 @@ download-only program may declare `file: true` (a Java archive): provisioning ne
   `uvEnvironment(plugin)`; `pluginPlatform(platform, arch)`; `UV_PYTHON` "3.13"; `PluginStore.recordPrograms(id,
   sha256, versions)` (CONFLICT when the hash changed); `extractZip`, `checkTree`, `tarCommand`, `ArchiveError`.
 - Shared: `pluginProgramStatusSchema` `{name, kind, state: ready|missing|unavailable, version?, range?, hint?,
-  link?, problem?, detail?}`, `pluginProgramProblemSchema` (notFound, install, download, sha256, archive,
+  link?, problem?, detail?, downloadAvailable?, external?, path?, optional?}`, `pluginProgramProblemSchema`
+  (notFound, install, download, server, sha256, archive,
   platform, uv, version, range), `downloadForm(url)`, `downloadName(entry)`, `versionInRange(version,
-  range)`, `urlParts(url)`; settings `pluginSettingsSchema {index?, proxy?}`.
+  range)`, `urlParts(url)`; settings `pluginSettingsSchema {index?, proxy?, catalog?, channel?, kit?}`.
 - IPC: `plugins.programs {id}`, `plugins.provision {id}` and `plugins.reinstall {id}` -> statuses (NOT_FOUND unknown
   id, INVALID plugin with issues); the browser mock answers them. Shared `pluginDependencies(manifest)`,
   `pluginDependencySchema`, `pluginProgramKind(program)`, `pluginHintLink(hint)`; status `path` (found programs).
@@ -75,7 +76,8 @@ download-only program may declare `file: true` (a Java archive): provisioning ne
 
 - Provisioning writes only below `<userData>/plugins/runtime/`: `cache/`, `python/` (+ `python/bin`),
   `tools/<plugin id>/` (+ `bin/`), `downloads/<sha256>/`, `downloads/.staging/<uuid>/` (always removed). Every
-  uv call carries the minimal program environment plus `UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR`,
+  uv call carries the user's environment without VERA's own state and the user's `UV_*`, `PYTHONHOME`, `PYTHONPATH` and
+  `VIRTUAL_ENV`, plus `UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR`,
   `UV_PYTHON_BIN_DIR`, `UV_TOOL_DIR`, `UV_TOOL_BIN_DIR`, `UV_MANAGED_PYTHON=1`, `UV_PYTHON=3.13`,
   `UV_PYTHON_INSTALL_BIN=0`, `UV_PYTHON_INSTALL_REGISTRY=0`, `UV_NO_CONFIG=1`, `UV_NO_PROGRESS=1`,
   `UV_TLS_CA_STORE=system,bundled` (REQ-PLAT-286d7937; the user's SSL_CERT_FILE and SSL_CERT_DIR win in uv), and
@@ -92,7 +94,10 @@ download-only program may declare `file: true` (a Java archive): provisioning ne
   find -> the first file of the search whose probed version is not outside the range (else the first file's range problem). Results are cached per plugin id, hash, recorded versions and
   program until `install` or `invalidate(pluginId?)`, which forgets only that plugin's entries (all without an id);
   desktop main invalidates the changed plugin after plugins.install, promote, trust, uninstall, toggle, catalog
-  install and provision, and everything after a settings patch with `plugins`.
+  install, installArchive and provision, and everything after plugins.reinstall and a settings patch with `plugins`.
+- At a clean quit `collectPluginRuntime` (`runtime-cleanup.ts`) removes the tool environments of plugins that are no longer installed
+  and the download archives that no installed or snapshot plugin names. It does nothing while another VERA process
+  is registered in `plugins/runtime-readers`.
 - Found programs' versions (launchers excluded: their version follows the activated SDK) persist in `runtime/probes.json` (`{format: 1, probes: {key: {stamp, version,
   probedAt}}}`), keyed by executable, probe argv and version.match. A stamp of dev, inode/NTFS file index, size
   and mtimeNs (stat follows links) that still matches returns the stored version without starting the program;
@@ -101,22 +106,22 @@ download-only program may declare `file: true` (a Java archive): provisioning ne
   until Check again.
 - After workbench create/open, desktop main reads the enabled plugins' statuses in the background (not awaited,
   errors ignored) so the Plugins panel and first tool call find a warm cache.
-- Downloads: at most 2 GiB, hashed while streamed; another SHA-256 is `sha256`; transfer failures and HTTP
-  errors are `download`; zip entries must be plugin-relative after `\` -> `/` and are written as plain files
+- Downloads: at most 2 GiB, hashed while streamed; another SHA-256 is `sha256`; transfer failures are `download`, an HTTP
+  error status is `server`; zip entries must be plugin-relative after `\` -> `/` and are written as plain files
   (no links), tar archives (and on Windows `.7z`, declared for windows-x64 only) go through
   `%SystemRoot%\System32\tar.exe` or `/usr/bin/tar` (`/bin/tar`) - for a `.7z`, bsdtar's exit 1 is accepted only
   when its whole output is its notice of skipped entries with unreadable (non-ASCII) names - then every
   link must resolve inside the tree and every other entry be a file or folder (`archive`); the declared path must
-  be a file (`archive`); single files and, off Windows, the archive's executable get mode 0755. Failed transfers publish no archive.
+  be a file (`archive`); off Windows, single files and the archive's executable get mode 0755. Failed transfers publish no archive.
   An interrupted compatible HTTP download can retain its prefix in `downloads/.staging/resume-<sha256>.part` for seven days.
   The next attempt validates its range and hashes the entire file before extraction. `provision-download.ts` owns this transfer.
-  Extraction is bounded only by the pinned download.
+  A zip extracts to at most 16 GiB and 1 000 000 entries (`archive`); a tar or 7z is bounded only by the pinned download.
 - find: `%PATH%` (Windows) or `$PATH` (Linux) searches PATH for `<program>.exe`/`<program>`; other entries
   expand a leading `~` and `%NAME%` or `$NAME`/`${NAME}` (an unset variable skips the entry), then match `*`
   within one segment, highest name first (numeric-aware); only absolute local patterns are searched; a folder
   match means `<folder>/<program>[.exe]`; on Windows only `.exe` files count, on Linux only files the user may
   execute (`access X_OK`). The schema allows `*` in at most two segments, so a search reads few folders.
-- Probes: 30 s, first 64 KiB of output with ANSI removed, any exit code; `version.match` evaluated with a 100 ms
+- Probes: 30 s (found programs 8 s, activation launchers 120 s), first 64 KiB of output with ANSI removed, any exit code; `version.match` evaluated with a 100 ms
   bound; no match, a start failure or a timeout is `version`; a version outside `range` (dotted numbers,
   component-wise, missing components 0, non-numeric versions never in range) is `range`.
 

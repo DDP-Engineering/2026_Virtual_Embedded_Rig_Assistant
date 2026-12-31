@@ -6,7 +6,7 @@ title = "Open a file from the Files tree in a tab"
 
 status = "active"
 
-requirement = "When the user activates a file in the Files tree, the desktop app shall open it in its document tab: an indexed document as Open does, and any other file as text when its content is text or in the Hex viewer when its content is binary."
+requirement = "When the user activates a file in the Files tree, the desktop app shall open it in its document tab: an indexed document as Open does, an image as a preview, an unindexed PDF of at most 100 MiB that is not ignored in the PDF viewer, any other document that has only an indexed rendering with a message that it is not indexed, and any other file as text when its content is text or in the Hex viewer when its content is binary."
 
 verification = "docs-tree.test.ts opens an indexed Markdown row through docs.open at its heading and a C source row by Enter as text in the selected tab; document-tabs.test.ts shows binary content of an unknown type in Hex with Text one click away; native e2e docs-tree.spec.ts opens an indexed PDF and an ignored Markdown file from the tree."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-01
-updated = 2026-12-19
+updated = 2026-12-31

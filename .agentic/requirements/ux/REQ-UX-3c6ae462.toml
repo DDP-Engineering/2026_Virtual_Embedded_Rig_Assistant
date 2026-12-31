@@ -6,7 +6,7 @@ title = "Offer Install from file for dictation models"
 
 status = "active"
 
-requirement = "Where Dictation Settings offers Download or Retry for a model, it shall offer Install from file beside it."
+requirement = "Where Dictation Settings offers Download, or Retry for a failed or damaged installation, of a model, it shall offer Install from file beside it."
 
 verification = "Renderer test install-from-file.test.ts: render Dictation Settings with one missing and one installed model: the missing row shows Download and Install from file, the installed row shows Select and Remove but neither, and after Install from file calls dictation.installFile the row being installed shows Installing from file with an indeterminate progress bar and only Cancel."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-12-19
+updated = 2026-12-31

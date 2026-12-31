@@ -5,7 +5,7 @@
 Select for bench resources (`lab/resources.json`, identity keys, leases, supervised cleanup, spec
 `.agentic/specs/REQ-DATA-f2cbfc23.md`) at shared `lab-resources.ts`, core `leases.ts`,
 `resource-registry.ts` and the runner's `lease` option; and for HIL plans (program field `plan: hil`, spec
-`.agentic/specs/REQ-DATA-5f714098.md`) at shared `hil-plan.ts`, core `plugins/hil/` (`adapters.ts`,
+`.agentic/specs/REQ-DATA-5f714098.md`) at `05_Software/plugins/hil-testing/src/` (`hil-plan.ts`, `adapters.ts`,
 `compile.ts`, `executor.ts`, `run.ts`) and the runner's `hold`/`parent`; focused tests sit next to each.
 [Plugin program runner](plugins-runner.md) owns the run itself and the in-process serial-port and volume
 guards; [Plugin program tools and approvals](plugins-program-tools.md) owns the run_program request the
@@ -18,8 +18,8 @@ Bench resources: a program that declares `resources {option, kinds, grace, clean
 the `lab/resources.json` alias a call names with `option`. Program-tools resolves it to identity keys before approval
 and binds the aliases and the registry hash into the request; the runner refuses a second holder (BUSY) in-process
 and through `ResourceLeases`, a per-user lease folder the desktop app and the CLI share (`leaseRoot`:
-`%LOCALAPPDATA%\VERA\leases` on Windows, `$XDG_RUNTIME_DIR/vera-leases` on Linux, else a temporary
-`vera-leases` folder), supervises the run with a stop
+`%LOCALAPPDATA%\VERA\leases` on Windows, `$XDG_RUNTIME_DIR/vera-leases` on Linux, else in the temporary folder
+`vera-leases` on Windows and `vera-leases-<uid>` on Linux), supervises the run with a stop
 request and a grace period, runs the declared cleanup once after an interrupted actuation and reports the physical
 state. `ResourceLeases` is the only lease registry; later identity kinds extend the registry schema and key function.
 Debug probes are identity kind `probe` (`resource` `VID:PID:SERIAL`), keyed `probe:<vid>:<pid>:<serial>` and
@@ -30,8 +30,8 @@ Power monitors are identity kind `power-monitor` (`resource` `u/js220/<serial>`,
 path), keyed `power-monitor:js220:<serial>`; the runner reserves them unchanged. HIL adapters carry a
 `captures` flag (scpi.capture, power.capture): a later `lab-validate.compare` source may bind to such a step's run folder.
 
-HIL plans: for a program that declares `plan: hil`, `run_program` hands `check <plan>` and `run <plan>` to core
-`plugins/hil/`. Compilation validates the plan, checks the firmware hash and prepares every step's operation through
+HIL plans: for a program that declares `plan: hil`, `run_program` hands `check <plan>` and `run <plan>` to the
+plugin's verified plan module (`prepareProgram` of its tool module, `ctx.pluginPrograms`). Compilation validates the plan, checks the firmware hash and prepares every step's operation through
 its adapter exactly like a run_program call (`prepareCall`), so the program's own rules decide each risk; `check` prints
 the expansion (exit 0, or exit 2 with problem paths). `run` asks one run_program approval at the plan's highest risk
 (plus the declared firmware effect when the plan flashes or resets), with the expansion as notes and every operation's
@@ -79,8 +79,8 @@ values as `probe:<selector>` keys, so a run naming a probe a plan holds is BUSY.
   `{resources [{alias, kind, resource, keys}], registry {path, sha256}}`; `ProgramChangeRequest.resources/registry`.
 - Runner `RunRequest.lease {claims, graceMs, cleanup? {args, timeoutMs, shown?}}`, runner option `leases`;
   `RunResult.physical` (`unchanged|confirmed|unknown`) and `cleanup` (`none|separate|failed`), also in the run_program
-  foreground and program_stop results and in `RunRead`/program_output once a background run ended. The serial-port
-  exclusion between serial runs and claims holds inside one runner (serial runs take no lease file).
+  foreground and program_stop results and in `RunRead`/program_output once a background run ended. A run that names
+  a serial port or a volume also takes a non-actuating lease for it, so the exclusion holds across VERA processes.
 
 ## Invariants
 
@@ -89,14 +89,16 @@ values as `probe:<selector>` keys, so a run naming a probe a plan holds is BUSY.
   256 KiB, not UTF-8 JSON or invalid is refused before approval. Keys are compared as sets: a claim whose keys meet an
   unfinished run's claims or serial ports (and a serial port a running claim holds) is BUSY `{handle, resource}` /
   `{handle, port}` before spawn; then each key is taken in sorted order as `<sha256(key)[:32]>.lease`, written aside and
-  published with an exclusive hard link, all or none. A lease is held while its pid answers a signal-0 probe; a dead
+  published with an exclusive hard link, all or none. A lease is held while its pid answers a signal-0 probe, unless
+  it was taken more than a minute before the computer last started or the pid now belongs to a process started more than
+  10 seconds away from the recorded start; a dead
   holder's lease is moved aside and removed (restored if it changed meanwhile), and when it could actuate the key gets
   `<hash>.state` `{state: unknown, reason: holder-lost}`; an unreadable lease is BUSY and never deleted. Leases are
   removed only by their own run (same pid and run id). On Linux the folder must be owned by the user with no group or
   other permissions.
 - A run with a lease, and its cleanup run, get `VERA_REGISTRY_SHA256` (the approved registry's hash, which the program
-  checks before opening anything) and `VERA_RUN_CONTROL` (`<lease folder>/runs/<run id>/`, removed after the run) and, when a
-  claimed key is recorded unknown, `VERA_RESOURCE_STATE` `{alias: {state, since, runId, reason}}`. Stop, timeout, abort
+  checks before opening anything) and `VERA_RUN_CONTROL` (`<lease folder>/runs/<run id>/`, removed after the run); when a
+  claimed key is recorded unknown, the run itself also gets `VERA_RESOURCE_STATE` `{alias: {state, since, runId, reason}}`. Stop, timeout, abort
   and the lifecycle stops write `stop` there and kill the tree only after `graceMs`. After the program exits the runner
   reads `state.json` `{format: 1, phase, physical}`: an actuating claim (risk device-write or irreversible) without
   `phase: released` and `physical` confirmed or unchanged starts `cleanup.args` with the same executable, once, without
@@ -109,7 +111,7 @@ values as `probe:<selector>` keys, so a run naming a probe a plan holds is BUSY.
 | Change requested | Start with | Focused verification |
 |---|---|---|
 | Bench registry, identity keys, leases, supervised cleanup | shared `lab-resources.ts`, core `leases.ts`, `resource-registry.ts`, `runner.ts` (`lease`) | `lab-resources.test.ts`, `leases.test.ts`, `runner-leases.test.ts`, `program-resources.test.ts`, `tests/plugins/scpi-instruments.test.ts` |
-| HIL plans: schema, adapters, compilation, approval, executor, plan holds | shared `hil-plan.ts`, core `plugins/hil/*`, `program-tools.ts` (hand-off, `prepareCall`, `startCall`), `runner.ts` (`hold`, `parent`), `leases.ts` (`parent`) | `hil-plan.test.ts`, `hil/hil.test.ts`, `runner-leases.test.ts`, `tests/plugins/hil-testing.test.ts` |
+| HIL plans: schema, adapters, compilation, approval, executor, plan holds | `05_Software/plugins/hil-testing/src/*`, core `program-tools.ts` (hand-off, `prepareCall`, `startCall`), `runner.ts` (`hold`, `parent`), `leases.ts` (`parent`) | `hil-testing/src/hil-plan.test.ts`, `hil-testing/src/hil.test.ts`, `runner-leases.test.ts`, `tests/plugins/hil-testing.test.ts` |
 
 ## Key behaviors
 
@@ -126,6 +128,6 @@ values as `probe:<selector>` keys, so a run naming a probe a plan holds is BUSY.
 - `05_Software/src/libraries/core/src/plugins/leases.ts`, `leases.test.ts` — the lease registry and unknown-state markers.
 - `05_Software/src/libraries/core/src/plugins/resource-registry.ts`, `program-resources.test.ts` — claims of run_program calls.
 - `05_Software/src/libraries/core/src/plugins/runner-leases.test.ts` — BUSY, stop request, cleanup run, physical state, plan holds.
-- `05_Software/src/libraries/shared/src/hil-plan.ts`, `hil-plan.test.ts` — HIL plan format 1 and its problem paths.
-- `05_Software/src/libraries/core/src/plugins/hil/` (`adapters.ts`, `compile.ts`, `executor.ts`, `run.ts`, `hil.test.ts`) —
+- `05_Software/plugins/hil-testing/src/hil-plan.ts`, `hil-plan.test.ts` — HIL plan format 1 and its problem paths.
+- `05_Software/plugins/hil-testing/src/` (`index.ts`, `adapters.ts`, `compile.ts`, `executor.ts`, `run.ts`, `hil.test.ts`) —
   HIL adapters, compilation, approval binding and the plan executor.

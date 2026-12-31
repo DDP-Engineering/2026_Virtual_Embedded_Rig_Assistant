@@ -47,7 +47,7 @@ Core owns validated ordered session task lists and atomic database/event updates
 | Bounds/registration/order | shared session.ts;tools/todo.ts/registry.ts | shared todos.test.ts;core sessions/todos.test.ts/registry.test.ts |
 | Atomic storage/events/authority | TodosRepository;SessionService TodoHost | core sessions/todos.test.ts;native plan.spec.ts |
 | Snapshot/live/status/navigation | PlanTab;useSessionView;mock sessions | plan-tab.test.ts;native/browser plan.spec.ts |
-| CLI composition | same SessionService/registry | tooling/cli.test.ts Plan process case |
+| CLI composition | same SessionService/registry | tests/integration/cli.test.ts Plan process case |
 | Drafts, admission, receipts and restore | shared/core plan-review; core service; main plan-review | shared/core plan-review.test.ts; core review-{turn,recovery,boundary}.test.ts; main plan-review{,-boundary}.test.ts |
 | Live projection and safe generic Retry | session-view/use-session-events; workspace/composer | hooks/use-session-events.test.ts; components/session/plan-review-retry.test.ts |
 | Live feedback and exact selection | plan-feedback; plan-comment-editor; plan-target; plan-feedback-history; plan-items | components/session/plan-feedback.test.ts; mocks/plan-feedback.test.ts; browser plan-review.spec.ts and plan-fragments.spec.ts |

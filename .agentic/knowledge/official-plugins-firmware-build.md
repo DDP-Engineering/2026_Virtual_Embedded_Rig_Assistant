@@ -39,6 +39,7 @@ probe lease), scripts/pio_tool.py, scripts/pio_upload.py and scripts/pio_support
 - preflight.py: findings and hook approvals by SHA-256; packages.py: the core and libdeps folders read offline;
 - environment.py: the scrubbed process environment and the closed proxy; builddir.py: owned build folders;
 - ops.py: tools, inspections, build, artifacts, clean and the shared checks; prepare.py; diagnostics.py, artifacts.py;
+- sizes.py: boards and size;
 - tests.py and unity.py: test-host, test-device, test-run; upload.py, registry.py and lifecycle.py: the verified
   upload; elf.py and workspace.py are the shared copies.
 
@@ -82,17 +83,18 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
     build-only, ztest pass/skip/fail on the real Renode 1.17.0 profile, west flash through the real STM32CubeProgrammer
     2.23.0 with no probe attached. No board flashed, no native Ubuntu run yet.
 
-- `platformio` 0.2.2, ecosystem `lab` (pack Embedded lab, group PlatformIO projects, default on; activities
+- `platformio` 0.3.0, ecosystem `lab` (pack Embedded lab, group PlatformIO projects, default on; activities
   build/testing/flash), Windows x64/Linux x64. PlatformIO Core 6.2.0 pinned with its dependency closure; verified:
-  `platformio/ststm32@20.0.0` + board `disco_f407vg` + framework `cmsis` (upload `stlink`), `platformio/native@1.2.1`,
+  `platformio/ststm32@20.0.0` + board `disco_f407vg` + framework `cmsis` (upload `stlink`),
+  `platformio/espressif32@6.13.0` + board `esp32dev` + framework `arduino` (upload `esptool`), `platformio/native@1.2.1`,
   Unity 2.6.1.
-  - `platformio` (PEP 723): `tools [--request]`, `inspect-project`, `inspect-environments`, `artifacts`, `test-run
-    --test-device --suite --evidence` (safe); `build [--pristine]`, `test-host [--pristine]`, `test-device
-    [--pristine]`, `clean` (device-write, host execution or deletion; build/test rule timeout 3600);
+  - `platformio` (PEP 723): `tools [--request]`, `inspect-project`, `inspect-environments`, `boards [--platform]
+    [--filter]`, `artifacts`, `size --build [--against]`, `test-run --test-device --suite --evidence` (safe);
+    `build [--pristine]`, `test-host [--pristine]`, `test-device [--pristine] [--port]`, `clean` (device-write, host execution or deletion; build/test rule timeout 3600);
     `prepare-packages` (device-write, network, 3600 s); program timeout 1800 s; subcommand help for build,
     test-host, test-device, clean and prepare-packages.
-  - `platformio-upload` (PEP 723): `tools`, `release` (safe), `upload --request --build --probe --firmware-effect
-    none|actuates` (device-write, irreversible with actuates), resources `--probe` kind probe, grace 30 s, cleanup
+  - `platformio-upload` (PEP 723): `tools`, `release` (safe), `upload --request --build (--probe | --port)
+    --firmware-effect none|actuates` (device-write, irreversible with actuates), resources `--probe` kind probe, grace 30 s, cleanup
     release; program timeout 300 s, subcommand help for upload. A Stop ends the upload step's process tree at once.
   - The request (format 1, kind platformio-request) names the project folder, the environment, the core folder, the
     owned buildDir, optional tests, hostToolchain and hooks.
@@ -102,7 +104,8 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
     blocked, error or stopped.
   - Evidence: Windows 11 offline (real PlatformIO parser, stand-in commands, VERA's real runner) and the real
     tools: ststm32 20.0.0/CMSIS builds of two environments offline, native Unity on WinLibs GCC 16.2.0,
-    device suites and board-basics on the real Renode 1.17.0. No board uploaded, no native Ubuntu run yet.
+    device suites and board-basics on the real Renode 1.17.0; an ESP32 over COM14 with esptool, a Unity suite included
+    (2026-12-01). No STM32 board uploaded, no native Ubuntu run yet.
 
 ## Invariants
 
@@ -127,8 +130,6 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
     list for virtual evidence, statement), and both print its evidence and board (REQ-FUNC-ba432613).
   - Flash: only stm32cubeprogrammer, runners.yaml arguments `--port=swd`/`--reset-mode=hw`, the HEX equal to the
     build run's and inside the build devicetree's `zephyr,flash` region; physical state `unknown` once flashing starts.
-  - Results are always `evidence: virtual`, with a fixed not-covered list (electrical timing, power, EMI, SPICE).
-  - Renode's Robot keyword server is never started: it listens on every interface on Linux.
 - platformio: platformio.ini is read only by PlatformIO's own ProjectConfig, in the project folder and under the
   scrubbed environment the build gets; effective options are judged under PlatformIO's canonical names (old spellings
   such as extra_script or lib_install included). PlatformIO runs as the helper's `python -m platformio` with
@@ -147,11 +148,12 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
     `clean` delete only its build/test-host/test-device folders, without following links; libdeps and the project's
     own .pio stay.
   - test-host runs only native environments and named suites; a skipped or errored case is never a pass.
-    test-device builds only (`incomplete`, `build-only`); test-run takes a verdict from a renode or HIL run of exactly
+    test-device without --port builds only (`incomplete`, `build-only`), with --port on an esptool board it uploads and
+    reads each suite with a verdict per case; test-run takes a verdict from a renode or HIL run of exactly
     the suite's ELF (SHA-256) and Unity's output; a failure stays failed, a missing summary or count mismatch is
     `incomplete`.
-  - Upload: protocol `stlink` only, no upload_flags of the project, the firmware equal to the build run's, every
-    uploader the platform declares installed (prepare-packages installs them only with `upload: true`), the probe
+  - Upload: protocol `stlink` (a probe) or `esptool` (a serial port, passed as `--upload-port`), no upload_flags of the project, the firmware equal to the build run's, every
+    uploader the platform declares installed (prepare-packages installs them only with `upload: true`), for stlink the probe
     serial passed to OpenOCD through PLATFORMIO_UPLOAD_FLAGS; physical state `unknown` once the upload starts.
 
 ## Change map
@@ -175,6 +177,6 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `tests/ztest-basic/`, `workspace/manifest/west.yml`, `stand-ins/`).
 - `05_Software/plugins/platformio/` — manifest, README, skill platformio-projects, `scripts/pio_tool.py` and
   `scripts/pio_upload.py` (entries), `scripts/pio_support/` (`cli`, `request`, `config`, `preflight`, `packages`,
-  `environment`, `builddir`, `ops`, `prepare`, `tests`, `unity`, `diagnostics`, `artifacts`, `upload`, `registry`,
+  `environment`, `builddir`, `ops`, `prepare`, `tests`, `unity`, `diagnostics`, `artifacts`, `sizes`, `upload`, `registry`,
   `lifecycle`, `result`, `errors`, `elf`, `workspace`).
 - `05_Software/tests/plugins/platformio.test.ts` and `tests/fixtures/platformio/` (`board-demo/`, `stand-ins/`).

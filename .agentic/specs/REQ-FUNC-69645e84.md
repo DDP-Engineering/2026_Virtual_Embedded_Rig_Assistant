@@ -2,9 +2,9 @@
 
 ## IPC
 
-`docs.readBytes({workbenchId,path,offset,length})` requires a nonempty Display path identity,
+`docs.readBytes({workbenchId,path,offset,length,revision?})` requires a nonempty Display path identity,
 a nonnegative safe integer offset, length 1..1048576, safe offset+length and no extra fields.
-Response: `{workbenchId,path,displayPath,offset,size,data}`. `data` is base64 encoding of
+Response: `{workbenchId,path,displayPath,offset,size,data,revision?,lineEnds?}`; a request with `revision` gets both optional fields. `data` is base64 encoding of
 exactly min(length,max(0,size-offset)) bytes; `size` is the unmodified physical file size.
 The returned `path` is the stable opaque Display identity; displayPath is presentation only.
 An offset at/past EOF returns empty data. Empty files are valid. All offsets count physical bytes,
@@ -30,11 +30,10 @@ not a filesystem snapshot or protection against a privileged actor restoring all
 
 ## Bounded byte windows
 
-The host reader fetches the requested physical window; allocation/read volume is bounded
+The host reader fetches the requested physical window with up to 64 KiB of context per side; allocation/read volume is bounded
 independently of file size. EOF windows allocate/read no bytes. After all asynchronous work,
 DisplayDocuments rechecks workbench generation/ownership and publishes the requested window's
-original bytes. Byte length, physical offset and size are invariant. (Byte masking was removed
-2026-12-20.)
+original bytes. Byte length, physical offset and size are invariant.
 
 ## Verification
 

@@ -36,7 +36,7 @@ shared real shell path; `src/apps/cli/src/approval-prompt.test.ts` covers immedi
 
 - parse_log exposes the same read-tool contract, full scanned counts, source SHA and cited filtered events as desktop agents. tests/integration/cli.test.ts compares replay SessionService results against real npm-built vera run and validates baseline WARN and candidate ERROR citations. The common grep-worker entry dispatches kind parse_log to its isolated scanner.
 
-- CLI supplies anonymous ExaWebProvider to SessionService; enabled web_search/web_read use the shared port and existing read-tool events/errors, without account configuration or startup egress. [Web search](web-search.md) owns this boundary.
+- CLI supplies ConfiguredWebProvider to SessionService; enabled web_search/web_read use the shared port and existing read-tool events/errors, without startup egress. [Web search](web-search.md) owns this boundary.
 
 - run composes [skills](skills.md) from the selected workbench and authorized CLI
   userData (`--data` or its owned temporary data root), includes fresh enabled
@@ -44,13 +44,13 @@ shared real shell path; `src/apps/cli/src/approval-prompt.test.ts` covers immedi
 
 - `vera plugin install --path <folder|zip> --data <dir>` installs the plugin into `<data>/plugins`, then its programs
   through the provisioner (`src/apps/cli/src/{plugin,provisioning}.ts`; uv only from `05_Software/src/uv/<platform>/`
-  relative to the CLI build), and prints one JSON status per program; exit 0 when all are ready, 1 otherwise, 2
+  relative to the CLI build, or from `<resources>/uv/` in a packaged application), and prints one JSON status per program; exit 0 when all required programs are ready, 1 otherwise, 2
   for usage. `vera run` resolves enabled plugins' programs through the same provisioner and never installs.
 - `vera plugin list|review|trust|provision --workbench <dir> --data <dir>` uses portable packages
   in `.vera/plugins` and the machine-local scoped store. review/trust/provision name `--id`; trust also
   requires the exact `--sha256` from review. Trust never enables or provisions. list/review/trust return
-  JSON and 0 on success, 1 for operational errors, 2 for usage; provision returns 0 only when all programs
-  are ready. The scoped Git clone/pull case in tests/integration/cli.test.ts observes real process output,
+  JSON and 0 on success, 1 for operational errors, 2 for usage; provision returns 0 only when all required
+  programs are ready. The scoped Git clone/pull case in tests/integration/cli.test.ts observes real process output,
   refusal in Bypass and actual loopback system prompts before and after trust/invalidation.
 - `vera catalog check --source <dir>` prints one `<where>: <code>: <detail>` line per issue of a plugin catalog source
   and exits 1 with issues, 0 without; `vera catalog build --source <dir> --out <dir>` writes the release (zips and
@@ -67,7 +67,8 @@ shared real shell path; `src/apps/cli/src/approval-prompt.test.ts` covers immedi
 - Resume subscribes after the stored sequence and uses explicit invocation model; core preserves the historical transcript. New sessions include creation metadata from sequence 0.
 - PathProvider points to preserved supplied data or an owned temporary folder. Node Clock and atomic FileAccess supply settings/workbench operations. MemoryCredentials serializes mutations, clones values and honors abort. ConsoleLogger writes log lines as given.
 - MQTT credentials from the environment stay in memory. The broker username and password reach the approved helper through its credential port. `plugin-credentials-env.test.ts` and the built replay in `tests/integration/cli.test.ts` cover the distinction (REQ-FUNC-f250eee7).
-- The CLI reads no `VERA_LOGIN_*` variables; stored logins were removed on 2026-12-20, and SSH or web logins come from the user or from files.
+- The CLI has no stored logins; SSH or web logins come from the user or from files.
+- `run --provider custom` takes `--context-window` and `--max-output` in tokens; with another provider both are usage errors.
 
 ## Plugin drafts
 

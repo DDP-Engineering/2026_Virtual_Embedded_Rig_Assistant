@@ -7,7 +7,7 @@ title = "Keep the resolved terminal buffer of each terminal"
 status = "active"
 
 requirement = """
-While a terminal runs, VERA shall keep its most recent output up to the resolved Terminal buffer (an integer from 64 to 1024 Ki characters, default 256 Ki, set for the application) read when the terminal opens, trimming older output at a line boundary.
+While a terminal runs, VERA shall keep its most recent output up to the resolved Terminal buffer (an integer from 64 to 1024 Ki characters, default 256 Ki, set for the application) read when the terminal opens, trimming older output after the first newline within 4096 characters of the limit, or at the limit when there is none.
 """
 
 verification = "Desktop main test: with the application value 64, a terminal fed more than 64 Ki characters keeps at most 64 Ki characters starting after a newline and reports the dropped count; a terminal opened before the value changed keeps its own buffer. Inspection: the terminal snapshot IPC schema allows 1024 Ki characters."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-31

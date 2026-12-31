@@ -3,8 +3,8 @@
 ## Routing
 
 Select for declared parameters (`settings`), the plugin page's Configuration section and Needs
-configuration, plugin credentials (the `credentials` declaration, the stdin hand-off, the MQTT and Wokwi
-forms, the CLI environment variables) and the SSH agent socket. Start at shared `plugin-settings.ts` and
+configuration, plugin credentials (the `credentials` declaration, the stdin hand-off, the MQTT, Wokwi
+and CODESYS forms, the CLI environment variables) and the SSH agent socket. Start at shared `plugin-settings.ts` and
 `plugin-credentials.ts`, core `plugins/configuration.ts`, desktop `main/plugin-credentials.ts` and renderer
 `plugin-configuration.tsx`. [Plugin program tools and approvals](plugins-program-tools.md) owns the
 run_program prepare and apply steps that read a credential; [Plugins page and Runs tab](plugins-ui.md)
@@ -12,7 +12,7 @@ owns the status block that shows Needs configuration. [Plugins](plugins.md) is t
 
 ## Purpose and boundaries
 
-The profile terminal command `/plugins configure <id>` resolves settings from the verified plugin in the bound workbench. It lists parameter states and collects secret entries in a hidden panel outside the composer. The host checks the package hash and declaration before saving via PluginCredentialService or PartsAccessService. Storage uses the credential vault when protected storage is available and memory otherwise.
+The profile terminal command `/plugins configure <id>` resolves settings from the verified plugin in the bound workbench. It lists parameter states and collects secret entries in a hidden panel outside the composer. The host checks the package hash and declaration before saving via PluginCredentialService or PartsAccessService. The credential file holds the entry encrypted when protected storage is available and marked unprotected otherwise.
 
 Plugin credentials (spec REQ-DATA-96d18686 §1): a program that declares `credentials {option, scope}` (scope `mqtt`,
 `wokwi` or `codesys`) receives the stored credential `<scope>:<ref>` a call names with `option`, as one JSON line on stdin,
@@ -21,13 +21,15 @@ Prepare refuses a host without `ProgramHost.credentials`, a repeated option, an 
 reference or a credential that is not stored; apply loads the enabled plugins again (a disabled plugin is undeclared and
 nothing is read), reads the credential and passes it as `RunRequest.input`; a not-stored message names the plugin's
 Configuration on the Plugins page and the CLI variable. Desktop main stores the credentials through one
-`PluginCredentialService(scope)` (`apps/desktop/src/main/plugin-credentials.ts`): the MQTT credentials form
-(`mqtt.credentials.*` IPC: reference, optional username, password) and the Wokwi tokens form (`wokwi.credentials.*`:
-reference and token, no username) and the CODESYS device users form (`codesys.credentials.*`: reference, required
-username, password), all rendered by `renderer/components/plugin-credentials.tsx` inside the
-Configuration section of mqtt-tools and wokwi (with Replace, which puts a stored reference into the form); each list
-returns only its own scope's references and storage. The CLI (`apps/cli/src/plugin-credentials-env.ts`) takes `VERA_MQTT_PASSWORD_<REF>`/`VERA_MQTT_USERNAME_<REF>`
-and `VERA_WOKWI_TOKEN_<REF>` into memory-only entries. Both hosts carry the MQTT username in the approved helper input.
+`PluginCredentialService(scope)` (`apps/desktop/src/main/plugin-credentials.ts`) behind the IPC channels
+`pluginCredentials.list|save|remove {scope, ...}`: the MQTT credentials form (scope `mqtt`: reference, optional
+username, password), the Wokwi tokens form (scope `wokwi`: reference and token, no username) and the CODESYS device
+users form (scope `codesys`: reference, required username, password), all rendered by
+`renderer/components/plugin-credentials.tsx` inside the
+Configuration section of mqtt-tools, wokwi and codesys (with Replace, which puts a stored reference into the form); each list
+returns only its own scope's references and storage. The CLI (`apps/cli/src/plugin-credentials-env.ts`) takes `VERA_MQTT_PASSWORD_<REF>`/`VERA_MQTT_USERNAME_<REF>`,
+`VERA_WOKWI_TOKEN_<REF>` and `VERA_CODESYS_PASSWORD_<REF>` with the required `VERA_CODESYS_USERNAME_<REF>` into
+memory-only entries. Both hosts carry the MQTT or CODESYS username in the approved helper input.
 Schemas live in `shared/src/plugin-credentials.ts`. Neither changes a program's environment; only the wokwi helper
 itself puts the token into the one wokwi-cli child it starts.
 
@@ -39,7 +41,7 @@ An invalid entry is a `field` issue. The renderer sends the declarations of the 
 `installedKey`) to `plugins.configuration`; core `settingStates` (`plugins/configuration.ts`) answers stored with
 references (supplier ids for parts) or missing, present/missing/invalid with the first problem through PathGuard
 (256 KiB, regular file, not ignored) in the open workbench or unchecked without one, and value. Main reads references
-from the two `PluginCredentialService`s and configured supplier keys from `PartsAccessService.get()`; a workbench id
+from the three `PluginCredentialService`s and configured supplier keys from `PartsAccessService.get()`; a workbench id
 that is not the open one is CONFLICT. `configurationNeeds` (missing secret, missing non-optional file, invalid file)
 feeds `programReadiness` (Needs configuration unless a program is unavailable, also before programs are checked) and
 the status block's Configuration check "Needs configuration: <names>". `renderer/components/plugin-configuration.tsx` lists each parameter with
@@ -60,6 +62,6 @@ password passes through VERA.
 
 - `REQ-DATA-e6b1fa1a` / `REQ-SEC-3f57f781` / `REQ-SEC-9976af2e` / `REQ-FUNC-00c788bb` /
   `REQ-FUNC-ba0396c0` — the credentials declaration, the stdin hand-off for every plugin tier, revocation by disabling,
-  unresolvable references, the runner's input. `REQ-SEC-dbbd21e5` (official plugins only) is retired.
-- `REQ-SEC-1ffb429b` / `REQ-UX-4b90fed2` / `REQ-FUNC-f250eee7` — desktop credential storage and Settings section, CLI
-  environment credentials.
+  unresolvable references, the runner's input.
+- `REQ-SEC-1ffb429b` / `REQ-UX-4b90fed2` / `REQ-FUNC-f250eee7` — desktop credential storage and the plugin's Configuration
+  form, CLI environment credentials.

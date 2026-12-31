@@ -25,9 +25,9 @@ a current snapshot and coalesced workbench updates.
 ## Public interface
 
 - Docs tab layout (documents/docs-tab.tsx): one search box (`data-docs-search`,
-  "Search files and documents", 200 characters) with a refresh action for the settled filename filter, then one `.docs-toolbar` row with Reindex and
-  Collapse all (wrapping only when too narrow; Collapse all is disabled while the box has
-  text), Git controls when enabled and the tree. While the count guard stops indexing
+  "Search files and documents", 200 characters) with a refresh action for the settled filename filter, Reindex and
+  Collapse all share one `.docs-toolbar` row (Collapse all is disabled while the box has
+  text or no folder is expanded), followed by Git controls when enabled and the tree. While the count guard stops indexing
   (documents/index-guard.tsx, `data-index-guard`, role alert), Files shows the localized
   count and limit, the top folders (`data-guard-folder`), Index anyway
   (docs.approve with the shown count, disabled read-only) and Edit exclusions, which App turns
@@ -149,7 +149,7 @@ a current snapshot and coalesced workbench updates.
   5,000 entries per folder, 200 matches and 50,000 walked entries per find. The legacy docs.read
   API retains its strict UTF8/NUL and 5MiB checks; the ordinary file UI uses the byte-backed text
   path of [file viewing modes](document-viewer-file-modes.md) with explicit replacement and selected encodings. statEntry refuses the workbench folder
-  itself. Main retains every result and applies conditional Display presentation with separate host authority.
+  itself. Main retains every result, shows names and paths as written and resolves identity segments with separate host authority.
 
 ## Change map
 

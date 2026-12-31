@@ -50,7 +50,7 @@ line 1...999999) or `*0x<hex>` inside a profile flash region. Anything else is r
 }
 ```
 
-Unknown fields, script names outside `interface/` or `target/` with characters other than `[a-z0-9_./-]`, `..`,
+Unknown fields, script names outside `interface/`, `target/` or `board/` with characters other than `[a-z0-9_./-]`, `..`,
 overlapping regions or an unknown fault model refuse the profile. Fault models: `v6m` (no fault status registers),
 `v7m` (CFSR/HFSR/MMFAR/BFAR), `v8m` (v7m plus STKOF). Status `unverified` is reported in every result until a real
 board run records it verified.
@@ -124,7 +124,7 @@ already running lets them finish (they only read a halted core), and the result 
 and the cleanup commands are not interruptible and are bounded (at most about 28 s in all), so one more second for
 a pending command plus step 9 fit the manifest's 30 s grace with little margin; a slower real GDB/OpenOCD would need
 a larger grace. `state.json` reports phases `start`, `identified`, `acting`, `cleaning`,
-`released`; physical `pending` from connect, `confirmed` when OpenOCD's marker reported the policy's state, else
+`released`; physical `unchanged` before the connect and at the end of a run that never connected, `pending` from connect, `confirmed` when OpenOCD's marker reported the policy's state, else
 `unknown`. `release` writes `released`/`unknown` and starts nothing.
 
 ## 6 Result document
@@ -178,7 +178,7 @@ IMPRECISERR 10, UNSTKERR 11, STKERR 12, LSPERR 13, BFARVALID 15; UFSR UNDEFINSTR
 STKOF 20 (v8m), UNALIGNED 24, DIVBYZERO 25; HFSR VECTTBL 1, FORCED 30, DEBUGEVT 31. MMFAR/BFAR are reported only with
 their VALID bit. `v6m` reports the exception and stacked frame and the limit "ARMv6-M has no fault status registers".
 Sites (`pc`, `lr`, `stacked-pc`, `stacked-lr`) are mapped to the ELF's FUNC symbols (Thumb bit cleared) only when the
-match is `matched`.
+match is `matched`, or `unchecked` with `compared` > 0.
 
 ## 8 Limits stated in every live result
 

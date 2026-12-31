@@ -23,7 +23,7 @@ PLCopen file is an exchange format in the mapped subset, not a guarantee of equi
 
 `--model` defaults to `electrical-automation-model.json`, `--results-dir` to `electrical-automation-results`. Run ids:
 1-64 of `A-Za-z0-9._-`, letter or digit at both ends, no device name; default `<UTC stamp>-plc-<4 hex>`. Paths follow
-the byte-identical `workspace.py` (inside the working directory, anywhere in Bypass, never `.vera`). ROLE is 1-80
+the byte-identical `workspace.py` (inside the working directory, anywhere in Bypass, results never in `.vera`). ROLE is 1-80
 characters, TEXT 1-500, without control characters. An existing run folder is refused (`run-exists`).
 
 ### 2 The design request (`kind` `vera-plc-design`, format 1, at most 1 MiB)
@@ -120,8 +120,9 @@ channel; spare channels stay at the end. Global channel g of a class: DI `%IX<di
 `%QX...` with digitalOutputs, where each module occupies ceil(channels/8) bytes; AI `%IW<analogInputs + g x
 analogStride>`, AO `%QW` with analogOutputs. An AI/AO signal `T` gets the raw tag `T_Raw` (INT) at the address and the
 engineering tag `T` (REAL, no address). Software BOOL tags take `%MX<memory + i div 8>.<i mod 8>`; INT tags `%MW` and
-REAL tags `%MD` follow from the first even byte after the BOOL bytes, INT advancing analogStride, REAL 2 x
-analogStride. A signal of a class without a selection gets address null and slot null.
+REAL tags `%MD` follow the BOOL bytes: with analogStride 2 at byte addresses from the first even byte, INT advancing 2
+and REAL 4; with analogStride 1 at word numbers `%MW` and then double-word numbers `%MD`, each from the next free one
+and advancing 1. A signal of a class without a selection gets address null and slot null.
 
 ### 4 Program candidate and scaling (REQ-FUNC-faac1a6b, REQ-FUNC-076f5347)
 

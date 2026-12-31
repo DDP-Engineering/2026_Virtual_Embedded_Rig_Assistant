@@ -35,8 +35,7 @@ Status: active
   authoritative revision before recording a target. Client claims are not target authority.
 - OBSERVED (shared projectPlan): renderer-visible plan text is the retained text, bounded to 200
   characters. Comment, quote and history presentation shows it as stored. Identity fields remain
-  protocol data. (Session masking was removed 2026-12-20; known-secret scrubbing of plan, comment
-  and error text was removed 2026-12-20, TASK-8f46140f.)
+  protocol data.
 - INFERRED technical contract: projection changes that invalidate a saved range require renewed
   target validation, never application of old offsets to newly projected text or disclosure of
   hidden canonical text to repair the UI. A changed projection cannot silently target a fragment.
@@ -206,9 +205,9 @@ current synchronous event store and existing host/runtime interfaces, not observ
   and status) into shared `plan-review.ts`. Core compares
   the incoming stepText and quote to the current projected step before storing a target.
   No renderer-provided canonical text, string similarity or cryptographic token is needed.
-- Core snapshot projection derives each draft's `stale` flag before sanitization: revision differs
+- Core snapshot projection derives each draft's `stale` flag: revision differs
   OR saved stepText differs from the current host-projected text OR the saved range/quote no
-  longer validates. Never recompute that flag by comparing two already-redacted strings.
+  longer validates.
   Live plan replacement immediately marks old drafts stale through the shared reducer.
 - A session modelRef change forces
   the existing shared session view to reconcile even when its durable seq is unchanged; there is
@@ -239,8 +238,8 @@ current synchronous event store and existing host/runtime interfaces, not observ
   derived by the reducer. It is host metadata, not a model tool parameter. This also survives replay
   and lets generic transcript Retry distinguish review from ordinary chat.
 - Core comment operations write only events, never transcript/model messages; session deletion
-  already cascades events. JSON export naturally retains the new format-1 events; existing
-  desktop sanitization covers every nested comment/quote/plan in export and presentation. Reuse a
+  already cascades events. JSON export naturally retains the new format-1 events,
+  and export and presentation show every nested comment, quote and plan as stored. Reuse a
   typed shared feedback projection (`projectPlanReview`) that bounds only data fields, never
   comment/review/message identities, counters or discriminants. CLI gains
   no review command. Submitted review text already appears in Markdown; no new export format.
@@ -270,8 +269,8 @@ current synchronous event store and existing host/runtime interfaces, not observ
   and pinned prompt context without command execution. Use the unchanged canonical prompt builder
   with no program/command/help capabilities, then append the revision-only instruction. Core hosts
   may supply reviewPrompt(mode); otherwise a pure host.prompt(mode) plus that instruction is used.
-- Known-credential user feedback text follows existing user-input refusal policy; target context
-  follows the live projection, not a blanket credential check on quoted retained plan records.
+- Feedback text and quoted plan records are accepted and stored without a credential check; target
+  context follows the live projection.
   Errors use existing localized codes; add contextual stale/restore statuses in all four catalogs.
 
 ### D4 — Atomic admission, receipts and failed-turn restore
@@ -340,7 +339,7 @@ current synchronous event store and existing host/runtime interfaces, not observ
 ### D6 — Compact accessible interaction
 
 - Keep PlanItems usable unchanged for historical tool results; add optional live-row action/selection
-  slots only for PlanView. Live steps offer Add comment and a compact count indicator for draft or
+  slots only for PlanFeedback. Live steps offer Add comment and a compact count indicator for draft or
   submitted comments whose exact target is still valid in that current revision/occurrence, with
   draft/submitted states visibly distinguished. Never show an old ordinal's indicator on
   an unrelated replacement step. Stale drafts live in a compact Needs re-anchor section; submitted
@@ -355,7 +354,7 @@ current synchronous event store and existing host/runtime interfaces, not observ
   Use aria-readonly with native beforeinput/paste/cut/drop guards and controlled-value restoration:
   Chromium's HTML-readonly attribute disables the native caret navigation this selector requires.
 - Persist on explicit Save draft; until success the modal retains edited text and structured errors.
-  Keep the editor mounted across shared-view refresh/error states. A privacy refresh invalidates
+  Keep the editor mounted across shared-view refresh/error states. A session-view refresh invalidates
   and hides its captured quote/selection while retaining feedback text for explicit target recapture.
   Saving never sends chat. Re-anchor opens the same selector with an explicitly chosen numbered
   current step; Save re-anchor changes target only. Escape/Cancel restores connected opener focus

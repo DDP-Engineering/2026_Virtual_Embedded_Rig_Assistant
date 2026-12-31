@@ -7,7 +7,7 @@ title = "Send a recorded local time line with each user message"
 status = "active"
 
 requirement = """
-While a session's recorded Environment context is on, the agent runtime shall start the model's copy of each user message with one line giving the local date, time and time zone at that message's send time, keep that line in the stored model transcript so every later request sends it unchanged, and add no line while the recorded choice is off.
+While a session's recorded Environment context is on, the agent runtime shall start the model's copy of each user message outside a plan review, after the note on a branch's first message, with one line giving the local date, time and time zone at that message's send time, keep that line in the stored model transcript so every later request sends it unchanged, and add no line while the recorded choice is off.
 """
 
 verification = "Core unit test: the line for a fixed instant and zone equals the spec format. Core session tests with a replay gateway: with the choice on, the first request's user message starts with the time line of its send time; the second turn's request resends the first message with the same line; after reopening the store the request still carries the same line; with the choice off no message has the line."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-20
-updated = 2026-12-20
+updated = 2026-12-31

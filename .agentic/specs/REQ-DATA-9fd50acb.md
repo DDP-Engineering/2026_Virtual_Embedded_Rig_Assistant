@@ -39,11 +39,11 @@ it resolves a credential:
 3. at least one supplier is enabled in `partsSearch`.
 
 A call refused by the gate fails with "Parts search is unavailable. Enable Web access and the official
-parts-search plugin for this workbench, and enable a supplier in the parts-search plugin's Configuration on the Plugins page." Saving the parts
+parts-search plugin for this workbench, and enable a supplier in the plugin’s Configuration on the Plugins page." Saving the parts
 settings, removing a credential, changing Web access or closing the host aborts the calls in flight; they fail
 with "Parts search request cancelled or its authorization changed." The parts search form's "Test" (in the
 parts-search plugin's Configuration) runs one
-keyword search (`resistor`, limit 1) for one supplier with its stored credential and needs only gate rule 1.
+keyword search (`resistor`, limit 1) for one supplier with its stored credential and needs gate rule 1 and the installed official plugin, not an enabled supplier or an open workbench.
 
 ## 3 Tool `parts_search` (class `read`)
 
@@ -91,13 +91,13 @@ Result (JSON, returned to the model):
 
 - Supplier `status`: `ok`; `partial` (the supplier answered with errors next to results, or some of its items
   could not be read and were left out); `failed` (it answered with errors only - Mouser errors without a code count as `supplier-error` - or with a
-  body that is not its documented shape, code `unexpected-answer`); `key-required` (no stored credential); `auth` (401 or 403, after one token refresh for
+  JSON body that is not its documented shape, code `unexpected-answer`, or with a body that is not JSON, without a code); `key-required` (no stored credential); `auth` (401 or 403, after one token refresh for
   DigiKey and TME); `rate-limited` (429 after the one retry); `timeout` (no complete answer within 30 s);
   `unavailable` (any other HTTP status, a connection failure or an answer over 4 MiB). `message` is a fixed text
   per status (never a response body, URL or credential); `failed` may name supplier error codes reduced to
   `[A-Za-z0-9_.-]{1,40}`, at most 5; an adapter's note (what it shortened or could not read) is added to the
   message, also for `ok`.
-- The call fails as a whole only when the gate refuses it, the caller cancels it, a revocation ends it, or an
+- The call fails as a whole only when its arguments are invalid, the named supplier is not enabled, the gate refuses it, the caller cancels it, a revocation ends it, or an
   internal error occurs (a credential that cannot be read, a defect) - then every supplier request of the call is
   aborted; every supplier failure is that supplier's status, and the other suppliers' results are still returned.
 - A supplier's documented zero-result answer (Mouser `NumberOfResult: 0`, Farnell `numberOfResults: 0`, as a number or
@@ -126,7 +126,7 @@ Result (JSON, returned to the model):
   designs; active for active, new (product), production, stocked, preliminary.
 - `pricing` (with `quantity`): the order is the quantity raised to the first priced break, the MOQ and the
   multiple; a larger break is ordered when its total costs less and the stated stock allows it; unit price,
-  extended price (rounded to 6 decimals), `stockCovers` (null without a stated stock) and a `note` of each raise.
+  extended price (rounded to 6 decimals), `stockCovers` (null without a stated stock) and a `note` when the first price break or a cheaper larger break raised it.
   parts-compare applies the same rule.
 - Narrowing (`manufacturer`, `inStock`) and the DigiKey Digi-Reel reeling fee are said in `notes`; `alternates`
   requested for a keyword query, or without DigiKey in the search, give a note.

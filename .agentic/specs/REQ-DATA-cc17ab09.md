@@ -32,7 +32,7 @@ Server operations (endpoints, browse, read, subscribe, write, call) take `--time
 request) and `--retries N` (0-2, default 1; section 7). Every operation except capabilities and release takes
 `--run-id ID` (1-64 of `[A-Za-z0-9._-]`, a letter or digit at both ends) and `--results-dir DIR` (default
 `electrical-automation-results`, inside the working directory, anywhere with `VERA_PATH_SCOPE=filesystem`, never under
-`.vera`). `--profile` and the certificate files the profile names follow the same confinement; a profile is a regular
+`.vera`). `--profile` and the certificate files the profile names stay inside the same directories; a profile is a regular
 file of at most 64 KiB, a certificate or key file at most 64 KiB. `--point` repeats up to 64 times; without it read and
 subscribe take every point. `--root` names declared browse roots (none: all). `--depth` is 1-3 (default the profile's
 `browse.maxDepth`). `--duration` is 1-3500 s (the subscribe rule's timeout is 3600 s), `--interval` 100-60000 ms (the
@@ -106,7 +106,7 @@ registry is the file `$OPCUA_REGISTRY` (VERA sets `<workbench>/lab/resources.jso
 | endpoints | GetEndpoints on a discovery channel; certificates saved as `endpoint-<n>.der` | unchanged |
 | browse | session (section 6), then Browse/BrowseNext level by level from the roots | unchanged |
 | read | session, then one Read of the Value attribute of every named point | unchanged |
-| subscribe | session, one subscription with one monitored item per point, Publish until the duration ends | unchanged |
+| subscribe | session, one subscription with one monitored item per distinct node, Publish until the duration ends | unchanged |
 | write | session, a Read of DataType and UserAccessLevel, one Write, then one Read when `readback` | confirmed, or unknown |
 | call | session, one Call of the declared method on its object | unknown |
 | release | none: VERA's cleanup after an interrupted run | unknown |
@@ -129,7 +129,8 @@ registry is the file `$OPCUA_REGISTRY` (VERA sets `<workbench>/lab/resources.jso
   unknown). Without readback the write is `readback: not-evaluated` (pass, physical unknown).
 - call takes every declared input once as `--arg NAME=VALUE`, converted like a write value; a missing, repeated or
   undeclared argument is `arguments`. The result holds `call {method, object, inputs, outputs [{value, variantType}],
-  status}`. A bad status of the call or of an input argument is `call-rejected` (fail). Physical state unknown: the
+  status}`. A bad status of the call is `call-rejected` (fail); bad input-argument results are listed in
+  `call.inputResults`. Physical state unknown: the
   server's answer is not an observation of the machine.
 - browse follows HierarchicalReferences forward from each root, node classes Object, Variable and Method, at most 100
   references per node per request, BrowseNext for continuation points, level by level up to the depth, and stops at

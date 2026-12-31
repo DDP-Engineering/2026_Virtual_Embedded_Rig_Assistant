@@ -6,9 +6,8 @@ Exact formats behind the Runs tab and the review screen. Shared schemas:
 
 ## Run record — `.vera/runs/<run id>.json`
 
-Written by `ProgramRunner` right before the process is spawned (after the log opens and the pre-spawn check
-passes) and rewritten when the run ends, each time through `<id>.json.tmp` and a rename, so a list never reads
-half a record. A run whose pre-spawn check fails has a log only and is not listed; a run stopped before its
+Written by `ProgramRunner` after the log opens and before the pre-spawn check, and rewritten when the run ends, each time through `<id>.json.tmp` and a rename, so a list never reads
+half a record. A run whose pre-spawn check fails is listed with `end` `exited`, `exitCode` null and `error` `NOT_STARTED`; a run stopped before its
 spawn gets its end record without a process. The last stop check sits after the first record write, right
 before the spawn. UTF-8 JSON, one object, at most 512 KiB (64 arguments of up to 4096 characters fit):
 
@@ -25,8 +24,11 @@ before the spawn. UTF-8 JSON, one object, at most 512 KiB (64 arguments of up to
 | `startedAt` | ISO date-time | the clock's time when the record is first written |
 | `end` | `exited` \| `stopped` \| `timedOut`, optional | absent while the run has not ended |
 | `exitCode` | integer or null, optional | with `end` |
-| `error` | string ≤ 256, optional | the system error code of a program that could not start (`ENOENT`) |
+| `error` | string ≤ 256, optional | the system error code of a program that could not start (`ENOENT`), or `NOT_STARTED` when the pre-spawn check failed |
 | `durationMs` | integer ≥ 0, optional | with `end` |
+| `toolCallId`, `turnId` | string (1–256), optional | the tool call and turn that started the run |
+| `logTruncated` | boolean, optional | with `end`: the log reached Run log size |
+| `logKept` | `false`, optional | the log of a successful run was replaced by one line |
 
 `end` is `stopped` for Stop, a session stop, a workbench close and app exit; `timedOut` for the
 timeout; `exited` otherwise, including a program that could not start (`exitCode` null, `error` set).
@@ -51,8 +53,8 @@ passes each run's `args` and `error` to the renderer as recorded.
 ## Log — `runs.log {workbenchId, id}`
 
 Returns `{ id, text, truncated, running }`: the last 1 MiB (1 048 576 bytes) of `<id>.log`, decoded as
-UTF-8 with replacement characters. A truncated tail starts after its first line break, so it never begins
-inside a line (a multibyte character). An id that is
+UTF-8 with replacement characters. A truncated tail starts after its first line break when that
+break is within its first 4096 bytes, else at its first whole UTF-8 character. An id that is
 not a ULID, or a log that does not exist or is not a regular file (a link included), is NOT_FOUND. Desktop main
 returns `text` as read.
 
@@ -64,7 +66,8 @@ run that is not unfinished in that workbench is NOT_FOUND.
 ## Review — `plugins.review {path}` and `plugins.install {path, sha256}`
 
 `plugins.review` reads the folder or zip with the install checks (links, sizes, file counts, paths) and
-returns `{ path, kind: folder|zip, sha256, issues, manifest?, installed? }`: `sha256` is the integrity
+returns `{ path, kind: folder|zip, sha256, issues, manifest?, composition?, skillsAndDocumentationOnly?, help?,
+installed? }`: `sha256` is the integrity
 hash `install.json` would record; `manifest` whenever the manifest parses, also with `id` or missing-file
 issues; `installed: { version? }` when a plugin folder with the manifest's id is installed. Package-level
 failures (missing path NOT_FOUND, link DENIED, limits or not a folder/zip INVALID) are thrown, as install

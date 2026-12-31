@@ -31,8 +31,8 @@ prepare again, consume the approval and start the runner, whose `beforeSpawn` re
 files. Safe programs that the built-in gate runs without a decision reuse their initial file hashes.
 They still verify the canonical file paths during preparation and before spawn, so an input log can
 continue growing. Desktop main (outside instrumented builds that set `VERA_TEST_PROGRAMS`) and the CLI compose
-the `Provisioner` as the `ProgramResolver`. Desktop main and the CLI each compose one runner; session stop (core), workbench create/open/close and app exit (CLI: on
-closing resources) stop its runs.
+the `Provisioner` as the `ProgramResolver`. Desktop main and the CLI each compose one runner; session stop (core), the release of a workbench (Close, or an
+idle or settled background workbench) and app exit (CLI: on closing resources) stop its runs.
 
 Desktop `SessionsHost` caches the `<programs>` entries until a plugin changes.
 
@@ -41,9 +41,10 @@ Desktop `SessionsHost` caches the `<programs>` entries until a plugin changes.
 Built-in shell commands use `plugins/command-tools.ts` and `shell.ts` with the existing runner and
 ProgramSession handles. `ProgramHost.shell` resolves current settings and supplies filtered user
 environment. PowerShell runs the command text (a dot-sourced script block, or Invoke-Expression in
-Constrained Language) piped to `Out-String -Stream -Width 4096` with trailing spaces trimmed and exits
-with its status afterwards, so formatted objects such as Get-Item tables reach the output complete (an
-exit inside the evaluated text dropped them; Out-Default fitted tables to 120 columns). PowerShell
+Constrained Language) and exits with its status afterwards, so formatted objects such as Get-Item tables
+reach the output complete. On Windows it is piped to `Out-Default` in a console that `mode con` sets to 4096
+columns, and the runner trims the line ends (`trimLineEnds`); elsewhere it is piped to
+`Out-String -Stream -Width 4096` with trailing spaces trimmed. PowerShell
 therefore relays native output line by line. A command that does not parse exits 1. Full Language
 sets a no-BOM console input encoding for pipes into native programs; Constrained Language cannot. On
 Windows a network cwd travels in `VERA_COMMAND_CWD`: Cmd starts beside itself (`RunRequest.launcherCwd`)
@@ -58,8 +59,8 @@ program approval payload adapts command display without a plugin risk claim. The
 literal command (at most 4096 characters, matching the run-record argument bound), resolved shell/argv, canonical cwd, original cwd, timeout and background flag.
 Original cwd is re-resolved before spawn with host data exclusions and captured Bypass epochs;
 run_command also accepts live user-selected additional workbench folders outside Bypass, with
-normal command approvals and removal rechecked at apply/spawn. This does not widen run_program,
-plugin arguments, indexing or fixed storage authority;
+normal command approvals and removal rechecked at apply/spawn. run_program accepts the same folders as cwd
+and for file arguments; indexing and fixed storage authority stay with the workbench;
 background lifetime excludes the completed turn signal. Commands are arbitrary shell syntax under
 OS-account permissions, not a filesystem sandbox. `RunRequest.commandEnvironment` is host-only and
 used by built-in commands; declared plugin programs get the same user environment through `programEnvironment` (see the runner). `commandEnvironment` is the user's own environment, credential-named variables included, without VERA's and Electron's state (`VERA`, `VERA_*`, `ELECTRON_*`, `NODE_OPTIONS`); terminal tabs use the same. NodeProcessHost
@@ -104,8 +105,8 @@ Focused proof: `plugins/{command-tools,shell}.test.ts`, `agent/program-approvals
   from `X:\` elsewhere (programs start without `=X:` variables); `\\.\X:` binds like the plain path,
   `\\?\X:` names are taken literally (no trimming), and a rooted `\x` is on the working directory's
   drive. A remaining `:` names a stream: when its base exists the request is DENIED
-  `{reason: stream, index}`, except a folder base followed by `: ` (log text such as an ESP-IDF tag in a
-  `--until` pattern), which stays an ordinary argument. A turn or IPC failure whose error or cause is a network
+  `{reason: stream, index}`, except when the base is a folder (an ESP-IDF log tag in an `--until`
+  pattern, `arduino:avr:uno`), which stays an ordinary argument. A turn or IPC failure whose error or cause is a network
   failure (`networkFailure`, shared) reports `OFFLINE` `errors.providerOffline` instead of INTERNAL. The NT prefix `\??\` reads like `\\?\`, and `//?/` like `\\.\`. Without any
   file-system access, a share path on this machine (`localhost`, loopback addresses such as `[::1]` and
   `0--1.ipv6-literal.net`, the host name with or without a domain, the addresses of its network

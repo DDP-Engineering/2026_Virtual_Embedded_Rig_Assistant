@@ -17,7 +17,7 @@ data. Section 9 holds facts observed on the real tools and is filled in as they 
   manifest through it).
 - Zephyr: `>=4.4,<4.6` by `<zephyr>/VERSION`. Zephyr SDK: `>=1.0.1` and at least `<zephyr>/SDK_VERSION`, toolchain
   variant `zephyr` only, the GNU toolchain for the board's architecture inside the SDK folder. Verified board: the
-  fixture target `stm32f4_disco`; other boards build when the preflight passes and are reported `unverified-board`.
+  fixture target `stm32f4_disco`; other boards build when the preflight passes and are reported with `board.verified: false`.
 - Support package `scripts/zephyr_support/` (imported by both scripts, never by another plugin); `workspace.py` is the
   shared byte-identical copy, `elf.py` a copy of gdb-debug's, `registry.py`/`lifecycle.py` follow gdb-debug's.
 
@@ -77,7 +77,7 @@ to change the parent) except `tools`, `inspect` (stdout JSON only) and refusals.
 
 `zephyr-flash flash --request R --build RUN --probe ALIAS --firmware-effect none|actuates` flashes the owned build folder
 whose HEX matches the build run `RUN` through west's `stm32cubeprogrammer` runner; `release --probe ALIAS` is VERA's
-cleanup (no I/O, physical `unknown`); `tools` reports the CLI's version.
+cleanup (no I/O, physical `unknown`); `tools` reports the helper's version, the runner with its allowed arguments and the CLI's path.
 
 Exit codes: 0 pass (test-build: every scenario built), 1 fail (build or test failure, flash failure), 2 refused (stdout
 `{"status":"refused","code","reason"}`, nothing written, no process started), 3 incomplete, blocked, error or stopped.
@@ -87,14 +87,15 @@ Exit codes: 0 pass (test-build: every scenario built), 1 fail (build or test fai
 Findings `{code, detail, file, sha256, refuse, approved}`; any refusing finding refuses the operation with code
 `preflight` and the list. A finding on a file listed in `hooks` with the same SHA-256 becomes `approved` (not
 refusing). Never approvable: `extension-shadow`, `project-*`, `west-config`, `west-outer`, `testcase-missing`,
-`testcase-nested`. build, test-build and prepare-workspace run the whole preflight (prepare skips `project-missing`
-and `project-checkout`, which only the update can settle); zephyr-flash runs the workspace part again before the
+`testcase-nested`. build and test-build run the whole preflight (the `testcase*` checks only in test-build);
+prepare-workspace runs its workspace part without `project-missing` and `project-checkout`, which only the update can
+settle; zephyr-flash runs the workspace part again before the
 probe is opened, because `west flash` imports zephyr's runners and every module's `runners:` code and the workspace
 may have changed after the build.
 
 | Code | Condition |
 |---|---|
-| `west-config` | `.west/config` missing (except prepare), a key outside `manifest.path`, `manifest.file`, `zephyr.base`, `update.narrow`, `update.fetch`, or `manifest.path` ≠ `manifest` |
+| `west-config` | `.west/config` missing or unreadable (except missing in prepare; refused with this code itself, not `preflight`), a key outside `manifest.path`, `manifest.file`, `zephyr.base`, `update.narrow`, `update.fetch`, or `manifest.path` ≠ `manifest` |
 | `west-outer` | a `.west` folder in a parent of `workspace` (a parent workspace would win for west) |
 | `project-unlisted` / `project-missing` / `project-revision` | the resolved manifest has a project the request lacks, lacks one it lists, or pins another full SHA (a branch or tag pin is settled by `project-checkout` after the update) |
 | `project-checkout` | a project's checked-out HEAD (read from `.git` files, no git process) differs from its revision |
@@ -102,8 +103,8 @@ may have changed after the build.
 | `extension-shadow` | such a declaration names `build`, `flash` or `twister` (never approvable) |
 | `module-hook` | the manifest repository is itself a module, or a listed module's `zephyr/module.yml` adds `build.settings` roots other than `board_root`/`dts_root`/`soc_root`, or `runners` |
 | `module-blobs` | a listed module declares binary blobs (not refusing: they are never fetched; hal_stm32 declares ten) |
-| `app-cmake` | `CMakeLists.txt` of app or tests, read by a CMake tokenizer (byte-order mark, line and bracket comments, quoted and bracket arguments), cannot be parsed, or calls a command outside `cmake_minimum_required`, `find_package`, `project`, `target_sources[_ifdef]`, `target_include_directories`, `target_compile_definitions`, `zephyr_library*`, `zephyr_include_directories`, `if/elseif/else/endif`; `find_package` other than exactly `(Zephyr REQUIRED [HINTS $ENV{ZEPHYR_BASE}])`; `$ENV{}` of another variable. The build also passes `-DZephyr_DIR` (section 5). |
-| `kconfig-macro` | a Kconfig file of app or tests holds `$(`, `osource`/`rsource`/`orsource` outside the app, or a `source` other than `Kconfig.zephyr` |
+| `app-cmake` | `CMakeLists.txt` of app or tests, read by a CMake tokenizer (byte-order mark, line and bracket comments, quoted and bracket arguments), cannot be parsed, or calls a command outside `cmake_minimum_required`, `find_package`, `project`, `target_sources[_ifdef]`, `target_include_directories`, `target_compile_definitions`, `zephyr_library`, `zephyr_library_named`, `zephyr_library_sources[_ifdef]`, `zephyr_library_include_directories`, `zephyr_include_directories`, `if/elseif/else/endif`; `find_package` other than exactly `(Zephyr REQUIRED [HINTS $ENV{ZEPHYR_BASE}])`; `$ENV{}` of another variable. The build also passes `-DZephyr_DIR` (section 5). |
+| `kconfig-macro` | a Kconfig file of app or tests holds `$(`, any `osource`/`rsource`/`orsource`, or a `source` other than `Kconfig.zephyr` |
 | `sysbuild` | `sysbuild.conf`, `sysbuild.cmake`, `Kconfig.sysbuild` or a `sysbuild/` folder in app or tests |
 | `implicit-input` | a file under the app's `boards/` or `socs/`, or `app.overlay`/`<board>*.overlay|.conf` in the app folder, that the request does not list |
 | `testcase` | a scenario (merged with `common`) with `harness` other than `ztest`/absent, `harness_config`, `extra_args`, `required_snippets`, `extra_conf_files`, `extra_dtc_overlay_files`, `extra_overlay_confs`, or `sysbuild: true` |
@@ -118,8 +119,10 @@ SDK version too old [`sdk-version`], no toolchain for the board's architecture [
 
 ## 5 Process environment and commands
 
-- Environment: PATH = the helper environment's script folder (west, cmake, ninja) + the system folders of PATH; plus
-  SYSTEMROOT/WINDIR/TEMP/TMP/HOME/USERPROFILE/LOCALAPPDATA/APPDATA/PATHEXT/COMSPEC/LANG; `ZEPHYR_BASE`; nothing else
+- Environment: PATH = the helper environment's script folder (west, cmake, ninja) + the folder of the git on PATH + the system
+  folders of PATH; plus
+  SYSTEMROOT/WINDIR/TEMP/TMP/TMPDIR/HOME/USERPROFILE/LOCALAPPDATA/APPDATA/PROGRAMDATA/PATHEXT/COMSPEC/LANG/LC_ALL/
+  NUMBER_OF_PROCESSORS/PROCESSOR_ARCHITECTURE; `ZEPHYR_BASE`; nothing else
   of the caller (no `ZEPHYR_*`, `WEST_*`, `CMAKE_*`, proxies, VERA variables). Added: `WEST_CONFIG_GLOBAL` and
   `WEST_CONFIG_SYSTEM` = empty files in the run folder, `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL` = empty file,
   `GIT_TERMINAL_PROMPT=0`; for every operation except prepare also `GIT_ALLOW_PROTOCOL=file`, `HTTP_PROXY`/`HTTPS_PROXY`/
@@ -157,7 +160,7 @@ whose fingerprint differs from the marker's (`build-dir-mismatch`) and reports `
   Folder without a valid marker, a link/junction, or a marker of the other family: refused `build-dir-foreign`; never
   deleted, `--pristine` included.
 - Deletion (pristine, clean) walks the folder without following links or junctions (a link is unlinked, its target
-  kept) and only after the marker and placement checks pass again at deletion time.
+  kept) and only after the marker and link checks pass again at deletion time.
 
 ## 7 Results
 
@@ -169,7 +172,7 @@ verified}, inputs [{role, path, sha256}], buildDir, artifacts [{role, path, sour
 elf}, diagnostics [{code, log, line, text, file?}], findings, steps [{name, command, cwd, exit, log, seconds}]`, and by
 operation: build `buildFolder` (created | reused | pristine) and `missing` (roles without a file); artifacts
 `missing`, `lastRun`; clean `removed`; test-build and test-run `tests`; test-run `testBuild`, `execution`,
-`coverage`, `differences`; differences `execution`, `differences`; flash `flash` {runner, probe, registrySha256,
+`coverage`, `differences`; differences `execution`, `coverage`, `differences`; flash `flash` {runner, probe, registrySha256,
 image, firmwareEffect, cli, physical}. Statuses: `pass`, `fail`, `incomplete`, `blocked`, `skipped`,
 `error`, `stopped`; a test that did not run is never `pass`. The run folder also holds the logs and, for build,
 `artifacts/` with `zephyr.elf`, `zephyr.hex`, `zephyr.bin`, `config` (final .config), `zephyr.dts`, `zephyr.map`,
@@ -183,8 +186,8 @@ own status), reason, elf {path, sha256, size}, cases [{name, status: not-run, tw
 `incomplete`, code `build-only`, `evidence: build-only` (exit 0) whatever status Twister gives. test-run: `[{scenario,
 status, end, cases [{name, status}]}]` with case statuses `pass`, `fail`, `skipped`, `not-run`, `blocked` (started,
 no outcome). A case that failed stays failed when a later line passes it, and any `PROJECT EXECUTION FAILED` counts.
-Verdict: any fail -> `fail`; no end marker -> `incomplete` (`output-ended`); more than one Zephyr boot banner ->
-`incomplete` (`rebooted`); a skipped, blocked or missing case -> `incomplete` (`not-all-passed`); otherwise `pass`. A
+Verdict, in this order: no case -> `incomplete` (`no-cases`); any fail -> `fail`; more than one Zephyr boot banner ->
+`incomplete` (`rebooted`); no end marker -> `incomplete` (`output-ended`); a skipped, blocked or missing case -> `incomplete` (`not-all-passed`); otherwise `pass`. A
 `pass` becomes `incomplete` (`execution-<status>`) when the execution run itself is `stopped`, `error`, `blocked` or
 `timeout`; an execution run that is `incomplete` (renode-sim's status for unmodeled register accesses) keeps the ztest
 verdict, and the accesses it lists appear in `differences`. HIL step logs are read together, so a plan that resets
@@ -197,7 +200,8 @@ Diagnostics come from the step logs only, each with the log file and 1-based lin
 `kconfig` (`warning: ... undefined symbol`, `error: Aborting due to Kconfig warnings`, `error: ... Kconfig`),
 `devicetree` (`devicetree error:`, dtc/edtlib errors), `compiler` (`<file>:<line>:<col>: error:`), `linker`
 (`undefined reference to`, `region ... overflowed`), `ninja` (`FAILED:`), `toolchain` (`Could not find a package
-configuration file provided by "Zephyr-sdk"`, `No such file or directory` of the compiler); at most 50, first first.
+configuration file provided by "Zephyr-sdk"`, `Unable to find ... zephyr-... in ... gnu`, `The C compiler ... is not able to
+compile`); at most 50 per log, first first.
 Input files are hashed before and after; a change is reported `input-changed` (VERA never edits them).
 
 ## 9 Observed facts

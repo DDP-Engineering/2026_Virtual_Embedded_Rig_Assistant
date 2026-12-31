@@ -35,7 +35,7 @@ a vulnerability database. Its script program `supply-chain` (standard library) `
 script program `fuzz` (standard library) `uses` `clang`: the user's clang on Linux (find), the pinned llvm-mingw
 20261117 download on Windows; `clang` is blocked for direct runs.
 
-`firmware-rust-quality` 0.1.1 (same pack, off by default, windows-x64 and linux-x64) checks Rust projects. Its script
+`firmware-rust-quality` 0.1.2 (same pack, off by default, windows-x64 and linux-x64) checks Rust projects. Its script
 program `rust-quality` (standard library, `tomllib`) `uses` `cargo`, a find program (the user's rustup install; `PATH`,
 `~/.cargo/bin`) blocked for direct runs. clippy runs on both platforms; cargo-fuzz (nightly) only on Linux.
 

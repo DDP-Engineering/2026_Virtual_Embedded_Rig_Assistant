@@ -23,8 +23,8 @@ createDeltaCoalescer is a separately tested utility whose callers supply merge p
 ## Transport
 
 - Three Electron channels carry the contract: `vera:invoke` (every call), `vera:subscription` (session subscribe and unsubscribe) and `vera:event` (main to renderer).
-- Channels are named `namespace.method`. Namespaces: `app`, `window`, `workbench`, `session`, `docs`, `git`, `indexer`, `downloads`, `skills`, `plugins`, `runs`, `terminal`, `commands`, `providers`, `web`, `browser`, `parts`, `mqtt`, `wokwi`, `wireshark`, `dictation`, `artifacts`, `changes`, `help`, `update`.
-- Channels documented on their owner pages: `session.question.answer`, `session.compact`, `session.context.prompt`, `session.revision`, `session.sizes`, `session.advanced.set` ([sessions](sessions.md)); `session.plan.*` ([plan](plan.md)); `plugins.*` catalog/review/provision ([plugin catalog](plugins-catalog.md), [plugins UI](plugins-ui.md)); `runs.*` ([plugin runner](plugins-runner.md)); `mqtt.credentials.*`, `wokwi.credentials.*` ([plugin configuration](plugins-configuration.md)); `parts.access.*` ([parts search](parts-search.md)); `help.*` ([help](help.md)); `terminal.*` ([terminals](terminals.md)).
+- Channels are named `namespace.method`. Namespaces: `app`, `window`, `workbench`, `session`, `chatImport`, `docs`, `git`, `indexer`, `downloads`, `skills`, `plugins`, `pluginCredentials`, `runs`, `schedule`, `terminal`, `commands`, `providers`, `web`, `browser`, `parts`, `wireshark`, `dictation`, `notificationSounds`, `artifacts`, `changes`, `diagnostics`, `help`, `update`.
+- Channels documented on their owner pages: `session.question.answer`, `session.compact`, `session.context.prompt`, `session.revision`, `session.sizes`, `session.advanced.set` ([sessions](sessions.md)); `session.plan.*` ([plan](plan.md)); `plugins.*` catalog/review/provision ([plugin catalog](plugins-catalog.md), [plugins UI](plugins-ui.md)); `runs.*` ([plugin runner](plugins-runner.md)); `pluginCredentials.*` ([plugin configuration](plugins-configuration.md)); `parts.access.*` ([parts search](parts-search.md)); `help.*` ([help](help.md)); `terminal.*` ([terminals](terminals.md)).
 - A `VeraError` carries a `code`, an i18n `messageKey` (`errors.<code>` by default) and optional string or number `params` (`shared/src/errors.ts`).
 - Events travel as `{ topic, id, seq?, subscriptionId?, event }`, validated by `eventEnvelopeSchema` on both sides. A session subscriber first receives the persisted events after `sinceSeq`, then live ones. App and workbench events are broadcast on `vera:event` and filtered in the preload.
 
@@ -93,9 +93,8 @@ downloads.list/open are strict workbench-scoped channels; open takes only a UUID
   the owned SessionService lifecycle with idle/writable guards; preload derives
   the allowlist from channels and the mock mirrors the metadata mutation.
 
-- session.move takes {workbenchId, sessionId, offset: -1 | 1} and returns {}; main requires the
-  active workbench (CONFLICT), a listed non-archived session (NOT_FOUND) and writable settings
-  (DENIED). workbench.recent accepts move {folder, offset}. The mock mirrors both orders.
+- session.move takes {workbenchId, sessionId, offset: -1 | 1} and returns {}; main requires an
+  open workbench (CONFLICT) and a listed non-archived session (NOT_FOUND). workbench.recent accepts move {folder, offset}. The mock mirrors both orders.
 
 
 - window.menu is a strict fixed-role request with menu=file/edit/view/help and bounded
@@ -104,7 +103,7 @@ downloads.list/open are strict workbench-scoped channels; open takes only a UUID
   commands are accepted. Browser mock acknowledges this native-only operation.
 
 
-Strict update.get/check/download/restart/openRelease channels and update.available/update.changed
+Strict update.get/check/download/restart/quitWithoutInstalling/openRelease channels and update.available/update.changed
 AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capability gates.
 
 - plugins.list/install/uninstall/toggle use strict optional workbenchId, absolute install path and plugin id
@@ -123,7 +122,7 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
   text above5MiB to empty lines plus byteSource metadata while preserving ref/snippet/range; its schema
   validates bounds against original source line count. Exact contract: specs/REQ-FUNC-ed0b45c5.md.
 
-- docs.reindex accepts an optional workbenchId and an empty response with workbench ownership checks. docs.list/search/open require exact workbenchId and return scoped typed records/results/content. Open accepts an indexed path, document ref, or session/message citation; host provenance and current guarded source checks precede disclosure. [Document viewer](document-viewer.md) owns these reads.
+- docs.reindex accepts an optional workbenchId and failedOnly and returns an empty response with workbench ownership checks. docs.list/search/open require exact workbenchId and return scoped typed records/results/content. Open accepts an indexed path, document ref, or session/message citation; host provenance and current guarded source checks precede disclosure. [Document viewer](document-viewer.md) owns these reads.
   Workbench index.progress/index.document transport batch counters and typed
   records/removals; main projects paths through Display identities while retaining enums/hashes/counts.
   docs.tree/find/read/stat (exact workbenchId; folder entries, name matches, a text view and
@@ -146,14 +145,14 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
 - providers.list/save/remove/models/test use strict public projections and key-bearing write requests; [Providers](providers.md) owns main-only values, consent, configuration and bounded hints.
 - providers.models returns text and image input modalities as part of each model's capabilities. Custom providers.list/save carry the optional imageModels list of enabled IDs per connection. `providers.image.capability` resolves a validated workbench draft model reference (or the application default) and returns its image capability through the main gateway.
 - providers.chatgpt.login/cancel/status/logout use strict metadata and guarded manualCode/promptId requests. app.openExternal requires confirmed:true and HTTP(S); main further confines OAuth to the pinned auth page. [Providers](providers.md) owns secret isolation and lifecycle.
-- app.info accepts a strict empty object and returns name/version/platform/arch/portable/locale,
+- app.info accepts a strict empty object and returns name/version/platform/arch/portable/locale/systemLocale,
   compiled testBuild, signing (signed/unsigned/not-applicable) and optional runtime (electron/chrome/node/v8 versions). [Native packaging](native-packaging.md)
   owns the immutable identity and signature acceptance; transport/preload/mock retain the strict schema.
 - vera:invoke returns a validated success/error envelope; window.vera.invoke resolves the value
   or rejects a plain VeraError. Plain error objects retain fields across contextBridge.
 - `session.capacity {}` returns `{active, limit}`: turns running across every open workbench and the Concurrent turns limit (`active` may exceed a lowered limit). AppEvent `session.capacity {active, limit}` follows every admission, release and changed limit. A send refused at the limit fails with VeraError `TURN_LIMIT` (`params.limit`); the browser mock mirrors the count, the refusal and the event, ignoring its seeded streaming fixture.
-- subscribe('app', on) receives AppEvent settings.changed and returns idempotent unsubscribe. AppEvent `session.activity` (no payload) tells the renderer to read `session.activity {}`, which returns every open workbench runtime `{workbenchId,name,folder,foreground,sessions:[{id,title,status running|awaiting_approval}]}`, the shown one first, titles verbatim ([Sessions](sessions.md) owns routing and activity). The browser mock lists only the shown workbench and emits the event when a turn starts or ends, an approval is requested or decided, or a title or status changes.
-- subscribe('workbench', wbId, on) filters validated opened/closed/config.changed events by id.
+- subscribe('app', on) receives AppEvent settings.changed and returns idempotent unsubscribe. AppEvent `session.activity` (no payload) tells the renderer to read `session.activity {}`, which returns every open workbench runtime `{workbenchId,name,folder,foreground,sessions:[{id,title,status running|awaiting_approval,pendingQuestionId?,pendingPlanDecision?}]}`, the shown one first, titles verbatim ([Sessions](sessions.md) owns routing and activity). The browser mock lists only the shown workbench and emits the event when a turn starts or ends, an approval is requested or decided, or a title or status changes.
+- subscribe('workbench', wbId, on) filters every validated workbench event by id: opened, closed, config.changed, index.*, git.status, git.status.checked, terminal.output.changed and session.delegations.changed.
 - app.chooseFolder and workbench.create/open/close/recent/config.get/config.update/pinned.get/
   pinned.update/files have strict requests/responses; configuration objects retain extensions.
   config.get includes optional folder/readOnly metadata for renderer reload. [Workbench](workbench.md) owns lifecycle semantics.
@@ -176,7 +175,7 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
   marker store. The app activity event refreshes both queries.
 - `schedule.*` serves the [Scheduled tasks page](scheduled-tasks.md); the app event `schedule.changed` refreshes it.
 - session.list/create/get/rename/delete/send/stop/model.set/mode.set/approval.decide use strict shared contracts. subscribe('session',id,sinceSeq,on) registers its listener before vera:subscription control; control authorizes the same current main frame, validates requests and caps active subscriptions at 128 per workbench runtime (BUSY above). Replay/live envelopes bind subscriptionId; unsubscribe and navigation/window/lifecycle cleanup release core listener and transport timers. [Sessions](sessions.md) owns persistence/recovery.
-- `session.send` accepts an optional `images` path array of up to eight entries and requires text or at least one image. `message.user`, `message.queued` and user snapshot items carry the optional array. Main gives those image paths their Display identities and passes text, IDs, pending state and timestamps through. The service returns localized `IMAGE_FORMAT` and `IMAGE_TOO_LARGE` errors for invalid types and oversized sources.
+- `session.send` accepts an optional `images` path array of up to 32 entries, within the Images per message limit (default 8), and requires text or at least one image. `message.user`, `message.queued` and user snapshot items carry the optional array. Main gives those image paths their Display identities and passes text, IDs, pending state and timestamps through. The service returns localized `IMAGE_FORMAT` and `IMAGE_TOO_LARGE` errors for invalid types and oversized sources.
 - session.approval.decide validates ses_/apv_ ULIDs, lowercase SHA256, approved/denied and approved-only switchToAutoEdit; main forwards to the live SessionService. session.mode.set stays available during active turns and read-only aborts waits. shared/approval-ipc.test.ts and tests/e2e/approvals.spec.ts cover strict values and real exact decisions.
 - Session list/get and mutation summaries carry titles and user fields verbatim. Mock sessions bind delayed responses to their originating workbench and drain aborted turns before switches/close.
 - session.search validates trimmed1..1000 character query; session.export validates session ID and md/json enum, returns exported boolean. Both dispatch through existing exact-frame authorization and serial SessionsHost; renderer supplies no filesystem path. Main exports the stored events as recorded through the existing native export destination guard.
@@ -198,9 +197,9 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
   Foreign, missing or detached frames return DENIED.
 - Unknown/prototype channel names return NOT_FOUND; invalid requests return INVALID before dispatch.
 - Authorized, valid invokes and session subscriptions wait for the settled credential load (`ready`) before
-  dispatch, so every response sees the loaded credentials (REQ-SEC-613bf976). Unauthorized calls are denied
-  without waiting.
-- Invalid responses and unknown handler failures return logged INTERNAL; logs carry channel/category.
+  dispatch, so every response sees the loaded credentials (REQ-SEC-613bf976). Unauthorized invokes are denied
+  without waiting; a subscription call is authorized after the wait.
+- Invalid responses and unknown handler failures return logged INTERNAL, a handler failure to reach a network service logged OFFLINE; logs carry channel/category.
 - Shared's sole runtime dependency is zod; Vite resolves the source entrypoint and sandbox preload bundles the shared schemas as CommonJS.
 - Events validate topic/id/seq/payload and callbacks receive only event data.
 - Each subscription owns its listener; unsubscribe removes it once.

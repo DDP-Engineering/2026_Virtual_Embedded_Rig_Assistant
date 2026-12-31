@@ -17,7 +17,7 @@ starts with ordinary user-selected workbenches and explicit session input.
 
 ## Public interface
 
-- Welcome creates or opens a user-selected workbench and displays recents.
+- The sidebar creates or opens a user-selected workbench and displays recents.
 - Ordinary workbench and session IPC contracts support those user actions.
 - `makeDemoPdfs(destination)` generates the three fixture PDFs from fixture Markdown.
 - `demo-board.json` is a test-only identity and finite asset inventory.
@@ -37,7 +37,7 @@ starts with ordinary user-selected workbenches and explicit session input.
 
 | Change | Source | Proof |
 |---|---|---|
-| Welcome and normal composition | renderer workbench/App/session components | workspace.test.ts; native workbench acceptance |
+| Sidebar, New Workbench and normal composition | renderer workbench/App/session components | workspace.test.ts; native workbench acceptance |
 | Runtime contract and payload | shared ipc/index; main index; builder and package.mjs | packaging.test.ts; real staging |
 | Fixture documents and PDF generation | tests/fixtures/workbenches; make-demo-pdfs.mjs | inventory/hash checks; demo-documents.test.ts |
 | Retrieval and CLI inputs | evaluators/retrieval; tests/packaging/smoke/smoke-runtime; tooling tests | focused retrieval/CLI/PDF consumers |

@@ -75,6 +75,9 @@ createPdfExtractor accepts optional Node worker resourceLimits; existing ingest 
   index.document, keeping status, chunks and embeddings (REQ-DATA-e47a3e19). Search drops the hits of
   a row that differs from the file, so the row must follow it. The same save runs before an indexed
   file is processed again only for missing embeddings, because that path keeps the row.
+- Text documents decode as UTF-16 with a byte order mark, else UTF-8, else windows-1252 (`text-source.ts`). A file whose name VERA cannot
+  store is recorded unsupported with `NAME_UNSUPPORTED`. The status snapshot has `semanticUnavailable` while the embedding
+  model cannot run.
 - Path patterns (docs.include and docs.exclude in selection, watcher and document scan, and the
   search path filter) take `documentPatternOptions`: no letter case on Windows, exact case elsewhere
   (REQ-PLAT-98a35a0e). On Windows `selectDocuments` first spells each pattern's fixed leading folders
@@ -101,7 +104,7 @@ while .vera content stays permanently excluded from indexed documents.
 
 ## Invariants
 
-- Chokidar5.0.0 and picomatch4.0.7 are exactly pinned. File-event admission uses
+- Chokidar6.0.1 and picomatch4.0.7 are exactly pinned. File-event admission uses
   picomatch include/exclude and ignore rules; unrelated writes do not reset debounce.
   Shared normalization expands directory selectors and folds negative includes
   into exclusions before both admission and discovery.
@@ -140,7 +143,7 @@ while .vera content stays permanently excluded from indexed documents.
   reading them. Binary text and oversized files
   carry BINARY/SIZE_LIMIT (TYPE_UNSUPPORTED stays a valid stored reason). Raw errors become
   IO/PROCESSING codes; an office archive over its entry/size limits is SIZE_LIMIT.
-- Same hash skips completed/pending/unsupported content; failed content retries.
+- Same hash skips indexed, needs_ocr and unsupported content; pending content is processed when a processor is supplied, and failed content is tried once per opened workbench and on the retry of failed documents.
   Supported input starts pending, and indexedAt is set only for a successful
   supplied processor. A changed source during processing schedules reconciliation.
 - A file that changed in two attempts in a row, while it was hashed, extracted or embedded, waits
@@ -156,7 +159,7 @@ while .vera content stays permanently excluded from indexed documents.
 - A saved chunk size or overlap that differs from the stored `indexing_config` makes the next pass that
   the count guard lets through clear and rebuild every row, as Reindex does (REQ-FUNC-deb7eac8).
 - An unchanged keyword-only document whose embedding failed is not processed again for 10 minutes for the same content and model (`embeddingFailures` in `ingest.ts`, in memory); an explicit rebuild, a content change or a restart tries again.
-- An unchanged indexed source retains its record, extraction and searchable chunks while the processor generates new vectors. The queue publishes completed vectors and any changed chunk boundaries together. Rebuild failures leave the indexed record and text searchable and count as failures in ordinary progress. The worker crash budget tracks the source hash and attempted embedding settings. Reconciliation clears the marker when persisted chunks have full vector coverage, even if another document failed without producing chunks. See [document search](document-search.md) for ranking during the rebuild.
+- An unchanged indexed source retains its record, extraction and searchable chunks while the processor generates new vectors. The queue publishes completed vectors and any changed chunk boundaries together. An embedding failure during the rebuild leaves the indexed record and text searchable, keeps the rebuild marker, is logged and counts as done in progress; inspection failures and a second indexer crash count as failed. The worker crash budget tracks the source hash and attempted embedding settings. Reconciliation clears the marker when persisted chunks have full vector coverage, even if another document failed without producing chunks. See [document search](document-search.md) for ranking during the rebuild.
 - Manual reindex admits work on the lifecycle queue and waits for completion
   outside that queue so close/switch can abort active processing.
 

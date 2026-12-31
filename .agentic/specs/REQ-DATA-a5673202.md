@@ -2,7 +2,7 @@
 
 ## Behavior
 
-The plugin `protection-coordination` (ecosystem `electrical`) brings the skill; VERA brings the engine and the
+The plugin `protection-coordination` (ecosystem `electrical`) brings the skill, the engine and the
 write tool `protection_coordination`. One run reads the electrical model (REQ-DATA-06c0bd54), ONE stored
 `electrical-network` result (REQ-DATA-42ce122f) whose values still hold for the model, ONE industrial catalog
 (REQ-DATA-d7e27def) and the cable table the network result names, evaluates candidate fuses and breakers per circuit
@@ -27,7 +27,7 @@ or the standard's own value named below and lists it in `assumptions`; it refuse
  "starters": [{"circuit": "cir-m1", "protection": "itm-c10g20", "contactor": "itm-lc1d09p7", "type": 2}]}
 ```
 
-The request is a tool schema in every electrical session, so it is compact: numbers carry fixed units and bounds are
+The request is a tool schema in every session that loads the plugin's tool module, so it is compact: numbers carry fixed units and bounds are
 checked as refinements. Only `circuits` is required.
 
 - `network` (optional): a run ID (`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`). Without it the newest
@@ -71,7 +71,7 @@ checked as refinements. Only `circuits` is required.
 ## Catalog conventions read by the engine
 
 Product kind from the family `category` (case, spacing and dash variants folded by the shared text normaliser,
-`core/src/electrical/text.ts`): any category ending in `circuit-breaker`
+`05_Software/plugins/electrical-model/src/text.ts`): any category ending in `circuit-breaker`
 (`circuit-breaker`, `miniature-circuit-breaker`, `motor-circuit-breaker`, `moulded-case-circuit-breaker`, ...),
 `mcb`, `mccb`, and an RCBO (`rcbo`, `residual-current-...-overcurrent...`) are breakers; `fuse-link` or `fuse` is a
 fuse; `residual-current-device` is an RCD (only for `rcd`). Miniature circuit breakers and RCBOs follow IEC

@@ -21,7 +21,7 @@ Manifest: `power-profile` gets `POWER_PROFILE_REGISTRY=${workbench}/lab/resource
 
 ## 2 Options
 
-Every option is `--name value` (argparse, abbreviations off). Values never start with `-`. Common to every operation
+Every option is `--name value` (argparse, abbreviations off). A value starts with `-` only when it is a negative number. Common to every operation
 that writes: `--results-dir <dir>` (default `embedded-lab-results`, inside the working directory (anywhere in Bypass mode, `VERA_PATH_SCOPE=filesystem`), never `.vera`) and
 `--run-id <1-64 of [A-Za-z0-9._-]>` (default a ULID-like id: 48-bit milliseconds and 80 random bits, Crockford
 base 32, as gdb-debug); the run folder is created exclusively
@@ -147,7 +147,7 @@ result.json (kind `power-result`, operation `capture` or `import`):
 
 ```json
 {"format": 1, "kind": "power-result", "operation": "capture", "status": "pass",
- "tool": {"name": "power-profile", "version": "1.0.0", "driver": "2.5.5"},
+ "tool": {"name": "power-profile", "version": "0.3.0", "driver": "2.5.5"},
  "started": "...", "ended": "...", "problems": [{"code": "...", "message": "..."}],
  "meter": {"alias": "js1", "resource": "u/js220/000415", "model": "js220", "serial": "000415",
            "profile": "joulescope-js220", "profileStatus": "unverified", "source": "measured",

@@ -186,7 +186,7 @@ lists the accepted forms.
 
 ## 5 Models
 
-`model` is required for `dc`, `divider`, `rc`, `losses` and `thermal`. Q = quantity, R = ratio.
+`model` is required for every operation except `tolerance` and `report`. Q = quantity, R = ratio.
 
 ### 5.1 dc
 

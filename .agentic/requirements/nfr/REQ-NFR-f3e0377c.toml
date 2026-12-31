@@ -6,7 +6,7 @@ title = "Warm the embedding model on the first message of an indexed workbench"
 
 status = "active"
 
-requirement = "When a message of an open workbench is sent and its database holds vectors of the current embedding model, VERA shall embed one short text for that workbench in the background once per opening, and shall cancel that warm-up when the workbench closes or another opens."
+requirement = "When a message of an open workbench is sent and its database holds vectors of the current embedding model, VERA shall embed one short text for that workbench in the background once per opening, and shall cancel that warm-up when the user creates, opens or closes a workbench through the workbench commands."
 
 verification = "Unit tests: the first message with vectors embeds once and a second message does not embed again; no vectors means no embed, and a later message after indexing warms up; closing aborts the warm-up signal and a reopen warms again; closing while the vector check runs starts no embedding; a failed check or warm-up is ignored (embedding-warmup.test.ts)."
 
@@ -21,4 +21,4 @@ priority = "normal"
 rationale = "PERF-11 (#259)."
 
 created = 2026-11-14
-updated = 2026-12-19
+updated = 2026-12-31

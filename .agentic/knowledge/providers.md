@@ -23,7 +23,8 @@ strict public projections. Renderer holds a password draft until save/cancel and
   separate presets. A Console workspace key can be saved in both if the workspace has both
   billing entitlements. QwenCloud Standard and Token Plan use separate international routes,
   store their keys separately, and accept explicit model IDs. DeepSeek, Moonshot AI and Kimi
-  For Coding have separate fixed routes and key slots. The first two support catalog discovery.
+  For Coding have separate fixed routes and key slots. A curated connection may store `modelLimits`, the context
+  and output limits of single models. The first two support catalog discovery.
   Kimi For Coding uses explicit model entry and the Kimi Code Console key. International MiniMax API
   and M Plan use separate keys on one Messages base. VERA validates the documented MiniMax key class
   before saving or inference. Z.AI API and GLM Coding Plan use separate
@@ -53,7 +54,7 @@ strict public projections. Renderer holds a password draft until save/cancel and
 - CredentialFile load/read/list/modify/delete/checkpoint/close supplies schema1 encrypted base64 records and
   secretValues() for the diagnostics sanitizer. storage returns encrypted/unprotected/null; secureStorage identifies
   an available non-basic_text backend. Main starts load() at app ready beside the settings load; a load whose file read fails
-  stays memoized, so read/list/modify reject and the file is never rewritten; close() still resolves so shutdown
+  rejects that read/list/modify without rewriting the file, and the next call reads the file again; close() still resolves so shutdown
   goes on to settings and logs. A damaged file does not fail the load (see Invariants). Without OS encryption a write is saved as an unprotected entry, with no storage choice (REQ-SEC-47e726a7). Main-only checkpoint returns an undo operation that restores the exact encoded entry, value and location without re-encryption.
 - ProviderSettings list/save/remove/enableModels/recordToolSupport/close serializes provider edits and supplies configured/hint metadata.
 - providers.list({}) returns OpenAI, ChatGPT-subscription ticks and custom configurations and secureStorage. Public schemas
@@ -76,7 +77,7 @@ strict public projections. Renderer holds a password draft until save/cancel and
   new custom connection or a first OpenAI model stores `[model]`, and a save that names a model sets it as the app
   `defaultModel` when none is set; an edit keeps the list, appends a changed active
   model to an existing list and leaves an absent list absent (REQ-DATA-ccf2e8cb, REQ-FUNC-9e37b9f0).
-  `providers.models.enable` refuses a list holding a stored key (INVALID) and maps a failed write to INTERNAL. Add provider opens a modal dialog with one Provider dropdown
+  `providers.models.enable` maps a failed write to INTERNAL. Add provider opens a modal dialog with one Provider dropdown
   (ChatGPT subscription, OpenAI, LM Studio, Ollama, Other, curated presets) and the provider's editor; the page is
   rendered only while selected (REQ-UX-fe31a037). `useModelCatalog` offers only ticked models in the composer
   picker and the workbench default list (REQ-FUNC-701b5178).
@@ -107,7 +108,7 @@ strict public projections. Renderer holds a password draft until save/cancel and
 
 - Electron uses sandbox/CSP/vera://app/preload/import boundaries. Core imports no Electron.
 - Each persisted credential is encrypted JSON then base64 when safeStorage is available. Unavailable
-  or Linux basic_text saves the credential as unprotected base64 without asking; encoding supplies no
+  safeStorage saves the credential as plain base64 without asking, and Linux basic_text saves it through safeStorage; both are marked weak and reported as unprotected, because they supply no
   confidentiality. Settings pages show the unencrypted-storage notice then (REQ-UX-99837616).
 - credentials.json has schemaVersion 1. At load, a file that is not JSON, has another version or has
   no entries object is copied to `credentials.json.damaged`, logged as `credentials.file.damaged`, and

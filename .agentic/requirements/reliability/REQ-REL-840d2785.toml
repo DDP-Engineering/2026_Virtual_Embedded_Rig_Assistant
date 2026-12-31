@@ -7,7 +7,7 @@ title = "Refuse a lighting run only when there is nothing to calculate"
 status = "active"
 
 requirement = """
-If the workbench has no lighting project, a named lighting document is of another kind, or a project has neither a room nor luminaires, then lighting_design shall refuse with the reason and prepare no result; a missing or unreadable photometry file, catalog, report record, evidence file or requirement table, a report of another project, a level without a report or a type naming a missing or non-lighting load shall instead give a warning, a default or a criterion and the run shall go on.
+If the workbench has no lighting project, the lighting project cannot be read or is of another kind, or a project has neither a room nor luminaires, then lighting_design shall refuse with the reason and prepare no result; a missing or unreadable photometry file, catalog, report record, evidence file or requirement table, a report of another project, a level without a report or a type naming a missing or non-lighting load shall instead give a warning, a default or a criterion and the run shall go on.
 """
 
 verification = "lighting-design tool tests (lighting-tool.test.ts): a workbench without a project refuses and prepares nothing; verification without a report takes the project's record; a missing catalog, a missing evidence file and a broken photometry file are messages (the catalog flux stands in); a foreign report fails report-match; a socket load fails load-power."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-12-19
+updated = 2026-12-31

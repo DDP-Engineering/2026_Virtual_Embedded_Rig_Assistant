@@ -43,7 +43,8 @@ specified in `.agentic/specs/REQ-FUNC-80b2033a.md`.
 
 ## Invariants
 
-- The manifest is strict format 1: unknown keys, a second install kind, a version regex without
+- The manifest is strict format 1: unknown keys, a second install kind (only `find` may add
+  `download`), a version regex without
   exactly one capture group, placeholders other than `${workbench}`/`${pluginDir}` (env) or
   `${pluginDir}` (prefix) are field issues with dotted paths. `id` equals the folder name.
 - Matching costs O(pattern tokens × command tokens) per rule (a failed `*` is never retried from a
@@ -101,7 +102,7 @@ trial plugin, a request that requires explicit user approval or a HIL plan. A re
 |---|---|---|
 | Manifest field or limit | `pluginManifestSchema` in shared `plugins.ts` | `shared/src/plugins.test.ts` |
 | sigrok-cli option roles (GLib short names, driver identity, config shape, offline `--show` as `--show-offline`) | `shared/src/sigrok-options.ts` (`sigrokRuleArguments`), manifest `optionSyntax: sigrok-cli` | `tests/plugins/sigrok.test.ts` |
-| Git option roles, helpers, listings and destructive escalation | `shared/src/git-options.ts`, `ProgramTools.request`, manifest `optionSyntax: git` | `tests/plugins/git.test.ts` |
+| Git option roles, helpers, listings and destructive escalation | `shared/src/git-options.ts`, core `program-tools.ts` (`prepareCall`, `withPreview`), manifest `optionSyntax: git` | `tests/plugins/git.test.ts` |
 | STM32_Programmer_CLI command map (canonical names, displ/<write>, debugauth, <list-only>, <unknown>) | `shared/src/stm32-options.ts`, manifest `optionSyntax: stm32cubeprog` | `tests/plugins/stm32-cubeprog.test.ts` |
 | pymcuprog option roles (action, info, protect, high-voltage, locked, unknown) | `shared/src/pymcuprog-options.ts`, manifest `optionSyntax: pymcuprog` | `tests/plugins/microchip-pymcuprog.test.ts` |
 | tshark option roles (info, file, capture, unknown, execute, credentials) | `shared/src/tshark-options.ts`, manifest `optionSyntax: tshark` | `tests/plugins/wireshark-tshark.test.ts` |

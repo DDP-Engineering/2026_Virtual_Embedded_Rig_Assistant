@@ -6,7 +6,7 @@ Select for SessionService.search/exportSession, schemaVersion1 archives, buildSe
 
 ## Purpose and boundaries
 
-Core searches existing persisted message events and builds deterministic Markdown over full event-backed transcript. Shared owns strict search/format/archive contracts. Main writes structured metadata/events/changes as the session holds them and holds the workbench lifecycle while a native save picker selects the atomic destination. React presents scoped search and export controls.
+Core searches existing persisted message events and builds deterministic Markdown over full event-backed transcript. Shared owns strict search/format/archive contracts. Main writes structured metadata/events/changes as the session holds them and, after the native save picker returns the destination, runs the atomic export in the owning workbench's session operation (CONFLICT when that workbench changed meanwhile). React presents scoped search and export controls.
 
 ## Public interface
 
@@ -24,7 +24,7 @@ Format-1 JSON retains optional image paths on `message.user` and `message.queued
 
 SessionService.search(query) trims1..1000 characters and matches verbatim titles or user/queued/assistant text with Unicode lowercase literal includes, retaining existing list order. exportSession(id) validates current session and returns schemaVersion1, session metadata and increasing seq/createdAt/event records. Live-only deltas remain transient. buildSessionMarkdown(data,changes) renders English archival sections, literal fenced text, pending markers, tool summaries, persisted citation validity and applied stored diffs; an assistant item with no text and no citations (a step that only called tools) is skipped. The header of a branch has the line `Branched from: <title> (<session ID>)` after `Status:`, from the reducer's `branchedFrom`.
 
-session.search {query}->SessionSummary[] and session.export {sessionId,format:md|json}->{exported:boolean} use existing authorization/serial host. Export snapshots after picker confirmation, supports read-only reads, denies managed runtime destinations, cancellation writes nothing. JSON and Markdown (diffs included) carry the retained content as stored. Provider errors remain protected independently. Default filename uses safe session ID.
+session.search {query}->SessionSummary[] and session.export {sessionId,format:md|json}->{exported:boolean} use existing authorization/serial host. Export snapshots after picker confirmation, supports read-only reads, denies managed runtime destinations, cancellation writes nothing. JSON and Markdown (diffs included) carry the retained content as stored. Provider errors are exported as recorded. Default filename uses safe session ID.
 
 App maintains ordinary list for active selection and separate workbench/query search cache. Search filters never change active transcript. SessionWorkspace export actions expose completion/cancel/errors; mock mirrors durable message matching and exported result through strict channels. en/ro/de/fr label all controls.
 

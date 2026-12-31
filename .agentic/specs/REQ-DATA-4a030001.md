@@ -1,10 +1,10 @@
 # Application data and settings contract
 
 ## Data and API
-Schema version 1 holds installationId UUID, language system/en/ro/de/fr, theme system/light/dark,
+Schema version 1 holds installationId UUID, language system/en/ro/de/fr, theme system/light/dark or one of the named palettes (soft-crt, ivory-terminal, sage-terminal, dos-classic, cobalt-89, program-desk-92, field-console, silverline-light, silverline-dark, glacier, night-orbit),
 textScale 0.75/0.875/1/1.125/1.25/1.5, chatFontSize/codeFontSize 10/12/14/16/20/24 (default 14), defaultModel nullable validated providerId/modelId reference, providers {openai:{model?},chatgpt?,custom:[at most 100 non-secret endpoint configurations]}, updates {mode off/notify/download, channel latest/beta; default notify/latest},
 recentWorkbenches {folder,id,name,lastOpened,pinned?} entries kept until explicitly removed (no count limit). Further optional fields: shell, interactiveBrowser, partsSearch, keyboardShortcuts, dictationRecordingMode and plugins {index?,proxy?,catalog?,channel?,kit?}; their owning component pages describe them. Optional `advanced` (an unvalidated map of Advanced values; saves are validated per key against the shared registry, null clears) and `showAdvanced` are absent by default. Provider writes use strict providers.save/remove channels and the main credential store; see [provider contract](REQ-SEC-fe4d5c4c.md). The general settings patch excludes providers. defaultModel accepts null or a validated model reference, split at the first slash. Recent folder existence is derived at read time; workbench lifecycle owns order and removal: opening a listed workbench updates it in place, a new one goes first, and a move swaps it with its nearest neighbour of the same pinned state (TASK-c99ca08c). Optional sessionOrder maps a workbench id to the session ids in the order the user arranged; only the internal service patch writes it (the public settings patch rejects it), and main applies it to session.list.
-Settings hold no `privacy` block (removed 2026-12-20); loading drops a stored one and a patch carrying one is invalid.
+Settings hold no `privacy` block; loading drops a stored one and a patch carrying one is invalid.
 Optional strict dictation preferences hold a nullable model id and a supported spoken-language code or `auto`. Dedicated dictation IPC verifies model selection and applies internal partial settings updates. With the preference absent, automatic spoken language and no model selection apply.
 Required strict `notifications` holds `turnCompletion` (`never`, `background`, or `always`), booleans
 `approvalRequests` and `questionRequests`, plus optional `sound` (`off`, a bundled Classic ID, or an
@@ -27,9 +27,11 @@ The current schema requires webAccess {enabled:boolean, provider:exa|tavily|brav
 PathProvider provides userData/settings/logs; Clock supplies Date and asynchronous retry delay.
 FileAccess supplies optional UTF-8 read (absence only) and atomic write.
 The only valid schemaVersion is 1; the development compatibility policy never increments it.
-An unreadable file, invalid JSON, a strict-schema failure or any other schemaVersion rejects INVALID.
-The file stays untouched; host startup safely logs app.startup.failed and exits, and the CLI fails
-the same way. There are no migrations, backups or read-only mode.
+A file that is not valid is repaired at load: text that is not JSON gives the defaults, unknown keys are
+dropped, a top-level setting with an invalid value takes its default and any other schemaVersion becomes 1.
+The file as found is kept as `settings.json.damaged` and the repaired settings replace it. A file that
+cannot be read makes load reject: the desktop logs app.startup.failed and exits, and the CLI run fails.
+There are no migrations or read-only mode.
 Updates serialize, merge against the latest successful state, and recover the queue after failures.
 A failed save changes neither the current state nor events. Shutdown denies new updates and drains
 accepted work. First load completes before renderer creation.
@@ -50,8 +52,7 @@ UTC dates determine filenames; a serialized asynchronous queue preserves order a
 newest matching vera-YYYY-MM-DD.log files up to the resolved Log retention (default seven,
 REQ-FUNC-4a030008); nothing is pruned while the retention cannot be read yet. Other files remain. flush exposes I/O failures
 and the queue recovers for later entries; host error logging cannot crash IPC.
-Log content is written as given; JSON syntax stays intact. (Log secret redaction and its registration were
-removed 2026-12-20, TASK-8f46140f, decision D3.) `logFailureDetails` records a failure's name, code, HTTP
+Log content is written as given; JSON syntax stays intact. `logFailureDetails` records a failure's name, code, HTTP
 status and the first line of its message as written (URLs and credentials included), cut to 512 characters,
 and its cause alike; no stack, and no message when the failure carries an HTTP status (REQ-FUNC-85cdd296).
 

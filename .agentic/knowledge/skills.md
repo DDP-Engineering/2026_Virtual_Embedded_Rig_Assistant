@@ -28,7 +28,7 @@ CLI composes the same catalog. Renderer uses strict named/source/scoped IPC only
 SkillCatalog also supplies the immutable built-in `create-plugin` skill with source `official`.
 It is available offline without installing a plugin. Workbench, user and enabled plugin skills
 shadow it in that order; disabled names are refused through the same policy. It has no extra files
-or editor IPC source. Skills settings labels it Official and exposes only its enable toggle.
+and cannot be created or saved over IPC. Skills settings labels it Official and offers its enable switch and a View action that opens it read-only.
 Its instructions cover documented CLI research, operation selection, normal draft writes, validation,
 user-reviewed trial installation, trial approvals, user-only promotion and contribution/export.
 Core skills/create-plugin.ts owns the body; plugins/authoring.test.ts proves loading and disabling.
@@ -39,18 +39,18 @@ Core skills/create-plugin.ts owns the body; plugins/authoring.test.ts proves loa
 - The system prompt lists the enabled valid skills as `- <name>: <description>` lines in one `<skills>`
   block, left out when there are none (core `agent/prompt.ts`).
 - `load_skill {name,file?,offset?}` is read-class. Long results use the configured tool result budget and return a one-based `nextOffset` for the next page of the projected text. Its `repair` lower-cases the name, turns spaces and underscores into hyphens and drops `./` segments from `file`, the way SKILL.md cites its files. A missing skill and a missing file get their own messages; the first lists the enabled skills. `help` repairs a page name the same way (letter case, `.md`) and names the pages when one does not exist.
-- skills.list/open/create/save/toggle carry workbenchId; open/create/save targets use only
-  workbench/user source (`skillEditableSourceSchema`; plugin is INVALID) and folder name, never
-  an arbitrary root. save requires original SHA256. Summaries carry `plugin` for plugin skills.
+- skills.list/open/create/save/toggle carry workbenchId; create/save targets use only
+  workbench/user source (`skillEditableSourceSchema`; plugin and official are INVALID), open accepts every source, and all name
+  a folder, never an arbitrary root. save requires original SHA256. Summaries carry `plugin` for plugin skills.
 - WorkbenchService admits reads on lifecycle queue and writes on shared write queue.
   create writes a template exclusively; save prepares same-folder bytes and rechecks
   ownership/path/hash before rename. User skills respect current workbench admission.
-- Skills settings labels plugin skills "Plugin <id>" with an enable toggle and no editor.
+- Skills settings labels plugin skills "Plugin <id>" with an enable switch and a read-only View (REQ-UX-11a84a1d).
 - Skills settings provides diagnostics, enable/disable, open/edit, source selection,
   template creation, loading/retry/read-only states and isolated drafts. Context lists
   enabled valid metadata. en/ro/de/fr labels use root-scaled rem/theme styles and modal
-  keyboard focus restoration. Workbench access is through Edit → Skills (SkillsPanel inline: create left, paged list right) and the Context tab's Skills settings dialog;
-  manager changes save independently, and project Save preserves their live choices.
+  keyboard focus restoration. Workbench access is through Edit → Skills (SkillsPanel inline in one column: New skill and Refresh, the create form, then the paged list) and the Context tab's Skills settings dialog;
+  skill switches are drafts: the dialog's Save writes them to the workbench configuration, and in Edit workbench they are saved with the workbench; creating and editing a skill saves at once.
   Nested Escape closes only the top dialog, returning focus to its launcher.
   Repeated Enabled/Open accessible names include each skill name. Browser mock supplies the same routes in memory.
 
@@ -108,5 +108,5 @@ before creation and after creation, disabling and editing in the same session.
 
 Core skills/catalog.ts; tools/load-skill.ts; workbench/service.ts; sessions/service.ts.
 Shared skills.ts/ipc.ts. Desktop main/index.ts/sessions.ts; renderer components/skills.tsx,
-session/context-tab.tsx,workbench-editor.tsx,mocks/mockApi.ts,locales. CLI run.ts.
+session/context-tab.tsx,workbench-editor.tsx,mocks/mockApi.ts,locales. CLI session-host.ts.
 Acceptance tests/e2e/skills.spec.ts and focused tests in Change map.

@@ -87,7 +87,7 @@ any is unknown, else `pass`. Unknown never counts as accepted.
 Refused at load (`recipe-invalid`, with the JSON path): unknown fields, a missing or second rule, `equals` on another
 measure, `units: mm` without `plane`, a ROI outside `image`, a criterion naming an unknown ROI, a plane reference
 whose chessboard is not found, of equal parity, or whose size differs from `image`, `units: px` with a plane, an
-unusable calibration or one of another size. Every object of the recipe, each criterion and each dataset entry may
+unusable calibration or one of another size. The recipe, each criterion, the dataset and each dataset entry may
 carry a free `note` text.
 
 ## 3 Dataset (JSON, format 1, kind `inspection-dataset`)

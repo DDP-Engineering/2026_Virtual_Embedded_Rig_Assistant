@@ -49,7 +49,7 @@ operations, kicad-layout's limit), applied by `kicad-layout-tool edit --run DIR 
 
 `setup` (a used program's path is missing), `kicad` (DSN export), `router` (no SES, budget exceeded, more than 1024
 operations, candidate changed meanwhile), `ses` (unreadable session), `output` (a file). result.json and report.md
-in the work folder record the failure.
+in the work folder record a `kicad`, `router` or `ses` failure; `setup` and `output` are only printed.
 
 ## 6. result.json
 

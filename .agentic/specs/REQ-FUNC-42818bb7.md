@@ -70,7 +70,10 @@ port are ignored.
 
 ### capture
 
-`capture --port PORT [port options] [--reset] [--name NAME] [--hex]` (`--duration` default 10)
+`capture --port PORT [port options] [--reset] [--name NAME] [--hex] [--save FILE]` (`--duration` default 10)
+
+`--save` also writes what is shown to `FILE`, a file of the working directory outside `.vera` (created with the first
+byte), and the summary line ends with `; saved to <file>`.
 
 1. Opens `PORT` with a 0.1 s read timeout and, on POSIX for a device, `exclusive=True`, with DTR asserted and RTS
    released (set before opening), then sets DTR to the hold state: held with `--dtr on`, or with `--dtr auto` for a
@@ -90,7 +93,7 @@ port are ignored.
    is restarted (with `--reset`) or its input cleared, then listened to for at most 0.8 s or 256 bytes; a rate with
    at least 8 bytes is scored by the share of printable ASCII, CR, LF, tab and ESC, and a share of 95 % over at least
    32 bytes ends the search. The best rate is kept and announced on standard error (`[serial-monitor] baud rate N
-   detected (P% readable text)`, with a hint to look with `--hex` below 70 %); no bytes at any rate is exit 3, whose
+   detected (P% readable text)`, with a hint to look with `--hex` below 70 %); fewer than 8 bytes at every rate is exit 3, whose
    message names the wiring when `--reset` was given and suggests `--reset` or `--baud` otherwise.
 4. The capture announces itself for `send` without `--port` (see Hand-off; a capture that cannot still captures),
    then reads until the first stop condition, writing every byte to standard output as soon as it is read (flushed):
@@ -138,8 +141,8 @@ port and VERA's busy-port rule is not bypassed.
 | Code | When |
 |---|---|
 | 0 | `--version`, `--help`, `-h`, `list`, or a capture/send that stopped by duration, until or max-bytes, except below |
-| 2 | usage error (argparse): unknown command or option, missing `--port` for capture, `--duration` not a finite number > 0 or above 7 days, `--max-bytes` or `--baud` not an integer > 0 (or `auto` for capture), `--until` that does not compile or is longer than 1024 characters, an invalid `--name`, `--capture` or `--hex` value, `--timestamps` with `--hex`, `--escape` with `send --hex`, `--capture` with `--port`; no port is opened |
-| 3 | the port could not be opened, or failed while reading or writing: any exception from pyserial (`SerialException`; on Linux also `OSError` or `termios.error`; `ValueError` for an unsupported setting); `--reset` on a port without the lines; `--baud auto` with no bytes; a hand-off with no or several running captures; the bytes already read stay on standard output |
+| 2 | usage error (argparse): unknown command or option, missing `--port` for capture, `--duration` not a finite number > 0 or above 7 days, `--max-bytes` or `--baud` not an integer > 0 (or `auto` for capture), `--until` that does not compile or is longer than 1024 characters, an invalid `--name`, `--capture` or `--hex` value, a `--save` path outside the working directory, inside `.vera` or naming a folder, `--timestamps` with `--hex`, `--escape` with `send --hex`, `--capture` with `--port`; no port is opened |
+| 3 | the port could not be opened, or failed while reading or writing: any exception from pyserial (`SerialException`; on Linux also `OSError` or `termios.error`; `ValueError` for an unsupported setting); `--reset` on a port without the lines; `--baud auto` with fewer than 8 bytes at every rate; a hand-off with no or several running captures; the bytes already read stay on standard output |
 | 4 | `--until` was given and no line matched before the capture stopped |
 
 ## Errors

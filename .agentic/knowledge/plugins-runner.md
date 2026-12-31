@@ -17,8 +17,8 @@ the run presentation. [Plugins](plugins.md) is the index of the plugin pages.
 Core's `ProgramRunner` runs a resolved executable with an argument array through the `ProcessHost`
 port (`ports.ts`). `NodeProcessHost` implements the port around an injected `spawn`: desktop main
 (`main/process-host.ts`) and the CLI (`cli/src/process-host.ts`) pass `child_process.spawn`, and core
-never imports `child_process` (Biome boundary). The runner owns the policy: guarded cwd, minimal
-environment, decoded output, tail, log, retention, timeout, Stop, tree kill, background limit and
+never imports `child_process` (Biome boundary). The runner owns the policy: guarded cwd, the
+user's environment without VERA's state, decoded output, tail, log, retention, timeout, Stop, tree kill, background limit and
 serial-port guard.
 
 ## Public interface
@@ -27,8 +27,8 @@ The typed Dumpcap host supplies a private working directory inside the workbench
 absolute, link-free, never with `cwd`). The runner verifies its canonical path before the preflight and again
 before spawning. Ordinary program calls use PathGuard.
 
-- Host-owned commands: `captureOutput(request)` / `captureBytes(request)` run an executable with the minimal
-  environment (no tool paths) and return `{exit, exceeded, stdout, stderr}`: stdout up to `maxBytes`, stderr up to
+- Host-owned commands: `captureOutput(request)` / `captureBytes(request)` run an executable with
+  `programEnvironment` without tool paths and return `{exit, exceeded, stdout, stderr}`: stdout up to `maxBytes`, stderr up to
   16 KiB, the tree killed once either is exceeded, on abort, or after the optional `stopAfterMs` (for a command that
   never ends; what it printed until then is returned). No log, record or Runs entry; the Wireshark tools, live
   capture inventory and activity, and the Git commit file preview in `program-tools.ts` use them.
@@ -59,7 +59,7 @@ before spawning. Ordinary program calls use PathGuard.
 
 ## Invariants
 
-- Windows minimal program environments preserve PATHEXT case-insensitively.
+
 - Every program starts with `shell: false`, `windowsHide: true`, stdio `[ignore, pipe, pipe]` (stdin
   closed; a run with `input` gets stdin as a pipe that receives exactly the input and is then closed, an early exit's
   EPIPE ignored) and, off Windows, `detached` so it leads its own process group. Provisioner probes and uv calls start
@@ -82,6 +82,8 @@ before spawning. Ordinary program calls use PathGuard.
   lease, until it exits; `stopRun` answers INTERNAL `runs.stopUnconfirmed`. Linux SIGTERM to
   `-pid`, SIGKILL 3 s later unless the group is gone. `done` settles on the host's exit: both pipes closed, or at most
   2 s (`closeGraceMs`) after the program exited, when a descendant still holds them (pipes destroyed).
+  When a supervised program (a run that holds a lease) exits while processes it started still run, Linux stops them; Windows
+  cannot, and a run that actuates hardware records its resources as unknown (`descendants-running`).
   `NodeProcessHost` turns a synchronous spawn throw (EINVAL, NUL argument) into a start error.
 - Output: one UTF-8 decoder (invalid bytes: the Windows ANSI code page where known, else U+FFFD) and one ANSI stripper per stream; escapes
   split across chunks are held back up to 4096 characters. A `RedrawCollapser` per stream feeds the
@@ -129,12 +131,13 @@ before spawning. Ordinary program calls use PathGuard.
   else it keeps the long line from its first whole UTF-8 character. The Runs row shows the last 12 000
   characters of the preview, starting at a whole line (`lineTail`).
 - A run record holds the agent's arguments only, never the executable, download prefix or program prefix.
-  It is written right before spawn and rewritten at the end before `done` settles (through a temporary file
+  It is written after the log opens and before the pre-spawn check, and rewritten at the end before `done` settles (through a temporary file
   and a rename), so a list after Stop reads `stopped`; the last stop check follows the first write. The end record also holds
   `logTruncated` and, for a run that exited 0 while `keepLog` answered false, `logKept: false`: its log was replaced by the
   one line `RUN_LOG_NOT_KEPT`; any other run, and any run when `keepLog` is absent or throws, keeps its log.
   Observer errors never affect a run. Record writes are best effort; pruning removes a run's log and record
-  together and never an unfinished run's. A run that never spawned (a failed `beforeSpawn`) has a log only.
+  together and never an unfinished run's. A run whose `beforeSpawn` check failed keeps its log and a record with `end` `exited`, `exitCode` null and error
+  `NOT_STARTED`.
 
 ## Change map
 

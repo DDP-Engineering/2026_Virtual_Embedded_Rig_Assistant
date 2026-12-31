@@ -79,13 +79,15 @@ serial-port guard, run_program) is [Plugins](plugins.md); plugin skill discovery
 
 Each folder is an ordinary plugin package in format 1 that the user installs from the folder (`vera plugin
 install --path`, IPC `plugins.install`) or from the catalog, and enables per workbench. The folder is also a catalog
-source: `packs.yaml` (ESP32, Firmware analysis, Wireshark, CAN, Microchip, STM32, Electronics design, Embedded lab, Industrial vision, Mechanical design, Industrial communications and PLC and HMI groups, including optional Security and Wireshark Local capture), `catalog.yaml` (all packaged plugins
-`official`, reviewed low-risk rules for esp32-efuse and stm32-cubeprog, discovery metadata), `CONTRIBUTING.md` and the hosted repository's CI template `.ci/catalog.yml`; `vera
+source: `packs.yaml` (ESP32, Firmware analysis, Firmware quality and security, Wireshark, CAN, Microchip, STM32, Electronics design, Embedded lab, Arduino, Electrical power and distribution, Industrial vision, Mechanical design, Industrial communications and PLC and HMI groups, including optional Security and Wireshark Local capture), `catalog.yaml` (all packaged plugins
+`official`, reviewed low-risk rules for esp32-efuse and stm32-cubeprog and exact help forms of can-python and serial-monitor, discovery metadata), `CONTRIBUTING.md` and the hosted repository's CI template `.ci/catalog.yml`; `vera
 catalog check --source 05_Software/plugins` finds no issue. `npm run prepare:plugins` builds it into the bundled
 catalog release `07_Delivery/plugins/` (git-ignored), which packaging ships as `<resources>/plugins/` for
-an offline first install. Nothing installs them automatically. A package holds content only: a manifest, PEP 723
-scripts that the provisioner runs with the bundled uv, and Markdown skills; a pip program such as esptool comes from
-PyPI at install time and is not part of the folder. `requires`: esp32-esptool lists `serial-monitor`; `vera catalog check`
+an offline first install. Nothing installs them automatically. A package holds a manifest, PEP 723
+scripts that the provisioner runs with the bundled uv, Markdown skills and help pages, and, when the manifest declares
+`tools`, the module `dist/tools.mjs` that `prepare:plugins` bundles from the folder's `src/`; a pip program such as esptool comes from
+PyPI at install time and is not part of the folder. `requires` is set by arduino-cli, esp32-esptool and esp32-idf (`serial-monitor`), freerouting (`kicad-layout`), and electrical-network,
+industrial-catalog, lighting-design, motor-drives, power-quality-pfc and protection-coordination (`electrical-model` and, for the last three, `industrial-catalog`; protection-coordination also `electrical-network`); `vera catalog check`
 reports a `requires` that names no catalog plugin, and catalog installs review required plugins first, while installs
 from a folder or zip ignore it. Platform behaviour such as risk
 policy, approvals, timeouts and the serial-port guard is not repeated in the packages.
@@ -97,14 +99,14 @@ version number (REQ-DATA-6351c39b). Each bundled helper's `VERSION` (its `--vers
 Every manifest carries a one-line `summary` (at most 160 characters) for the catalog card, written from its
 description; the description keeps the details for the install review.
 
-Catalog discovery metadata for the twenty real packages lives in the maintainers' catalog.yaml map,
+Catalog discovery metadata for every official package lives in the maintainers' catalog.yaml map,
 not plugin manifests. It lists factual activity/keyword classifications. Publication dates remain
 absent without catalog release evidence; no commit/build/install timestamps are substituted.
 Shared/source tests validate bounds/references; prepare-plugins and focused CLI acceptance prove
 that source metadata reaches the deterministic bundled index unchanged.
 
 The helper scripts' `workspace.py` path rules are byte-identical copies of one file; each plugin's page names
-its copy and ngspice.test.ts checks every copy.
+its copy and the plugins' tests compare the copies.
 
 ## Files
 
@@ -127,7 +129,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `firmware-static-analysis` | 0.2.2 | evidence recorded at 0.2.1: real clang-tidy 23.1.6 and cppcheck 2.22.0 (PyPI wheels) on Windows 11 and WSL2 Ubuntu 24.04 on the planted-defect fixture; real ESP-IDF 6.1.1 project with `--query-driver` and both engines on Windows (both found the deliberate NULL write); on 2026-12-01 a VERA session: both engines on the ESP-IDF project, triage, a real fix and a baseline rerun (45ee27c3:06_SoftwareDocu/2026-12-01-firmware-quality); native Ubuntu open |
 | `firmware-supply-chain` | 0.1.1 | real Syft 1.57.2, Grype 0.122.1 and database v6.1.10 on Windows 11 and WSL2 Ubuntu 24.04, offline with proxies pointed at a closed port; real ESP-IDF lock read; on 2026-12-01 a VERA session: SBOMs of an ESP-IDF project, db-update (210 MB download, 3.5 GB on disk) and scan, and by hand an ESP-IDF 4.4.0 lock matched 20 CVEs by CPE (45ee27c3:06_SoftwareDocu/2026-12-01-firmware-quality); native Ubuntu open |
 | `electronics-calc` | 0.4.0 | real uv provisioner run on Windows 11; new models checked against hand calculations; on 2026-12-01 VERA sessions: ADC divider with tolerances, I2C pull-ups, LDO thermal limit, battery life (45ee27c3:06_SoftwareDocu/2026-12-01-electronics-calc); no hardware |
-| `freecad` | 0.8.0 | the plugin tests with real FreeCAD 1.1.4 and 26.3.0 on Windows 11: script, inspect, validate, modify, export, compare, freshness, FEM (CalculiX 2.22/2.23, Gmsh 4.15: cantilever and conduction benchmarks), time limit; at 0.3.1 also on the 1.1.4 AppImage (extracted) on Ubuntu 24.04 WSL2 and the pinned 7z installed through the VERA CLI provisioner; open: a session with a real AI model, the script operation on Ubuntu, native Ubuntu |
+| `freecad` | 0.12.1 | the plugin tests with real FreeCAD 1.1.4 and 26.3.0 on Windows 11: script, inspect, validate, modify, export, compare, clearance, linked files, the open document in a real window (VERA Link), freshness, FEM (CalculiX 2.22/2.23, Gmsh 4.15: cantilever and conduction benchmarks), time limit; at 0.3.1 also on the 1.1.4 AppImage (extracted) on Ubuntu 24.04 WSL2 and the pinned 7z installed through the VERA CLI provisioner; open: a session with a real AI model on this version, VERA Link and the script operation on Ubuntu, native Ubuntu |
 | `freerouting` | 0.3.2 | real Freerouting 2.5.0 + KiCad 10.0.8 on Windows 11; on 2026-12-01 a VERA session routed KiCad's interf_u demo (403 tracks, 49 vias, board with its own layer names) (45ee27c3:06_SoftwareDocu/2026-12-01-kicad-layout-freerouting); no hardware |
 | `git` | 0.4.0 | evidence recorded at 0.3.0: real Git for Windows (and WSL2) fixture receipts; no hardware |
 | `kicad` | 0.4.1 | real KiCad 10.0.8 on Windows 11 and 11 copied KiCad demos; on 2026-12-01 VERA sessions on the RoyalBlue54L Feather demo: review report, pin map header, JLCPCB fab export, diff of a changed revision (45ee27c3:06_SoftwareDocu/2026-12-01-kicad); Linux clone without KiCad; native Ubuntu, Flatpak and no hardware |

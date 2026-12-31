@@ -65,8 +65,8 @@ Refusal codes (exit 2, no run folder): `arguments`, `path`, `run-exists`, `plan-
   JSON path. NaN/Infinity are refused. The plan file is at most 1 MiB.
 - VALUE: `true`/`false` for BOOL; an integer in range for INT (-32768..32767), DINT (32-bit), WORD (0..65535), DWORD
   (32-bit unsigned); a finite number for REAL. Anything else `value-type`.
-- EXPECTED: a VALUE of the tag's type (equality; REAL compares within 1e-6 relative), or for INT, DINT and REAL
-  `{"min": n, "max": n}` (inclusive, min <= max).
+- EXPECTED: a VALUE of the tag's type (equality; REAL compares within 1e-6 x max(1, |expected|)), or for every numeric
+  type `{"min": n, "max": n}` (inclusive, min <= max).
 - Per scenario, the planned simulated duration (sum of waits, withins and holds) is at most 3 600 000 ms.
 
 ## 3 Application and tags
@@ -85,8 +85,8 @@ global no class. A stimulus is a tag of class DI, AI or SW, with or without an a
 `output-write`, a tag without a class `not-stimulus`. Its requirements are the ids the scenarios name, in order of
 first use, with empty texts (no `unknown-requirement`).
 
-Tags: `set` targets are names of `plc-tags.json`; `expect` targets are any global variable of `program/gvl.st`
-(globals of all `VAR_GLOBAL` sections) or a member of a global of a `TYPE ... STRUCT` from `program/types.st`
+Tags: `set` targets are names of `plc-tags.json`; `expect` targets are any global variable of the program's `.st` files
+(globals of all `VAR_GLOBAL` sections) or a member of a global of a `TYPE ... STRUCT` declared in them
 (`Pump1_Status.Failed`), with its declared type. A stimulus tag is a `plc-tags.json` tag of class `DI`, `AI` or `SW`
 whose address starts with `%I` or `%M` (inputs and software commands). A `set` of class `DO`/`AO` or an address `%Q`
 is refused `output-write`; any other non-stimulus (an unaddressed tag such as the scaled `Tank_Level`, an unknown
@@ -179,7 +179,7 @@ writes it to its own run folder.
   `measuredMs` host milliseconds since the scenario started (measurement time); `simulatedMs`/`scans` (simulator);
   step `simulatedMs`: the simulated time when the step ended (simulator, else `null`); step `runtimeMs`: for runtime backends the host-measured duration the application ran during a wait, within or
   hold (runtime time), `null` in the simulator.
-- Bounds: at most 64 scenarios, 256 steps each, 4096 samples per step, 4 MiB per file.
+- `evaluate` refuses observations beyond 64 scenarios, 256 steps each, 4096 samples per step or 4 MiB per file.
 
 ## 7 Verdicts and reports
 

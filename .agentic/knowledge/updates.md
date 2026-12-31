@@ -22,7 +22,7 @@ Profile terminals request a version notice through `Updates.terminalVersion`. Th
 Desktop check or makes one lookup on a terminal-only host if enabled and configured. The terminal
 never requests automatic download. Local highlights and /changelog use the shared release reader.
 
-update.get/check/restart use empty strict requests. update.download requires confirmed:true.
+update.get/check/restart/quitWithoutInstalling use empty strict requests; quitWithoutInstalling is accepted only in phase `deferred`. update.download requires confirmed:true.
 update.openRelease requires confirmed:true and the current offer version. Shared updates.ts
 defines snapshots; AppEvents update.available/update.changed deliver state.
 VERA_UPDATE_URL fixes generic feed at compilation and builder metadata; empty is unconfigured.
@@ -47,7 +47,8 @@ A build without a feed schedules no check, and Check now reports "This build has
 
 Installation of a downloaded update starts on Restart to update or when the main window closes or the app
 quits: VERA defers it while a turn runs or an approval waits, retries every 100 ms, drains session,
-workbench, settings and log persistence, and then calls electron-updater's `quitAndInstall`. Release notes
+workbench, settings and log persistence, and then calls electron-updater's `quitAndInstall`. While the installation is deferred, Quit without installing
+(`update.quitWithoutInstalling`) quits and leaves the update for the next start. Release notes
 come from the feed, cut at 65,536 characters. An unreachable feed shows "The update feed could not be
 reached. Check again to retry." and changes nothing else. Without network, the newer NSIS installer run by
 hand upgrades in place and keeps app data; an older installer rolls back the same way.

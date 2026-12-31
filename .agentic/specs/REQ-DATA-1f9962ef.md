@@ -30,7 +30,7 @@ profile does not reconcile with the model; 4 error):
 Writing operations also take `--results-dir <dir>` and `--run-id <id>`; an existing run folder is refused. The run
 folder is created only after the calculation finished and the result is serialised, and its files are created
 exclusively, so a run stopped during its calculation leaves no folder. Every path stays inside the working
-directory (anywhere a file tool reaches in Bypass), never in `.vera`.
+directory (anywhere a file tool reaches in Bypass); the results directory never lies in `.vera`.
 
 ## Sizing project file
 
@@ -136,7 +136,7 @@ Units are converted to W, VA, min, V, A, °C, Ah and Wh. For one system (UPS `U`
    conditional when the ambient is below the table temperature. On the energy and Peukert bases the rated capacity
    is taken at the factors' reference temperature; without factors `kT = 1`, conditional.
 4. Capability per block at duration `t`: `c(t)` interpolated log-log between table points (per cell × cellsPerBlock
-   for `per: cell`). For a current table the step current per string is `Pb / np / (N × v)` with `v =
+   for a power table with `per: cell`; a current is the same for a cell and its block). For a current table the step current per string is `Pb / np / (N × v)` with `v =
    averageVoltagePerCell`, else `vcut` (else the table end voltage). Below the shortest tabulated duration `c(t)`
    holds the first point (a note: conservative); beyond the longest it is undefined.
 5. Sectional check for the profile truncated at time `tau` (the last step extended as needed), with step loads `L1..Ls`

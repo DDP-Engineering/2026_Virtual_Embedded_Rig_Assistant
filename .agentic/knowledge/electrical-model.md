@@ -5,13 +5,14 @@
 Select for the electrical project model, `electrical-automation-model.json`, `electrical-automation-results/`,
 `electrical_model`, `electrical_model_change`, quantities with units and basis, entity IDs versus visible
 references (M1, QF1), relation rules, result freshness/stale results, explicit-mapping imports and the
-`electricalModel` host flag, the industrial catalog: `electrical-automation-catalogs/<id>.json`, the
+industrial catalog: `electrical-automation-catalogs/<id>.json`, the
 `industrial_catalog` tool, order codes versus distributor SKUs, firm-requirement selection and coordination
-lookups (spec .agentic/specs/REQ-DATA-d7e27def.md, core electrical/catalog.ts and catalog-tool.ts), and the
-per-plugin tool gating (`electricalPluginTools`, `electricalToolOffered`). Start at
-05_Software/src/libraries/core/src/electrical/ (model.ts, tools.ts) and
-shared/src/electrical-model.ts, with spec .agentic/specs/REQ-DATA-06c0bd54.md. Tests: core/src/electrical/*.test.ts,
-core/src/sessions/electrical-model.test.ts, desktop main/sessions.test.ts. The radial LV network engine and the
+lookups (spec .agentic/specs/REQ-DATA-d7e27def.md, 05_Software/plugins/industrial-catalog/src/catalog.ts and catalog-tool.ts), and the
+gating of the tools by their plugins' tool modules (`tools` and `requires` in plugin.yaml, `loadPluginTools`). Start at
+05_Software/plugins/electrical-model/src/ (model.ts, tools.ts, electrical-model-schema.ts), with spec
+.agentic/specs/REQ-DATA-06c0bd54.md. Tests: `*.test.ts` in the same folder (sessions and gating in
+electrical-model.test.ts) and in 05_Software/plugins/industrial-catalog/src/,
+05_Software/src/libraries/core/src/plugins/tool-modules.test.ts. The radial LV network engine and the
 LV protection engine belong to [network and protection engines](electrical-model-network-protection.md); the motor drives, power factor correction and lighting engines belong to
 [drives, PFC and lighting engines](electrical-model-drives-pfc-lighting.md). The write flow itself
 (commitChange, WriteQueue) belongs to [file tools](file-tools.md); plugin packages and their helpers belong to
@@ -34,13 +35,13 @@ calculation engines that read the model and store results have their own pages (
 
 ## Public interface
 
-Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/cable/measurement/lighting/photometry/evidence and import reads; model/result storage keeps its confined guard. Identifier selectors remain identifiers, and canonical aliases outside the workbench require Bypass. They refuse application data even when nested inside the workbench, before parsing bytes. Result listings resolve each child through the guard. Internal host callers retain default exclusions of none; stored result/model locations stay workbench-owned. Focused boundary proof is tools/app-data-inputs.test.ts and the valid protected cable-table case in network-tool.test.ts.
+Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/cable/measurement/lighting/photometry/evidence and import reads; model/result storage keeps its confined guard. Identifier selectors remain identifiers, and canonical aliases outside the workbench require Bypass. They refuse application data even when nested inside the workbench, before parsing bytes. Result listings resolve each child through the guard. Internal host callers retain default exclusions of none; stored result/model locations stay workbench-owned. Focused boundary proof is 05_Software/plugins/electrical-model/src/app-data-inputs.test.ts and the valid protected cable-table case in 05_Software/plugins/electrical-network/src/network-tool.test.ts.
 
-- Shared (`electrical-model.ts`): zod schemas `electricalModelSchema` (kind `vera-electrical-model`, format 1) and
+- Schemas (`electrical-model-schema.ts` of the plugin): zod schemas `electricalModelSchema` (kind `vera-electrical-model`, format 1) and
   `electricalResultSchema` (kind `vera-electrical-result`, format 1), the fixed paths `electricalModelPath`,
   `electricalResultsDir`, `electricalResultFile`, the object/relation/basis/status/verdict lists,
   `electricalIdPrefixes` and `electricalLimits`.
-- Core pure services: `checkModel`/`parseModel` (problems `{path, message}`, at most 20, thrown as
+- Pure services of the electrical-model plugin: `checkModel`/`parseModel` (problems `{path, message}`, at most 20, thrown as
   `Invalid <label>:` lines), `serializeModel` (canonical bytes), `canonicalJson`/`entityHash`, `modelEntities`,
   `modelIssues` (`unfed`, `unprotected`), `relationRules`; `unitDimensions`, `knownProperties`, `unitProblem`;
   `applyOperations` with `electricalOperationSchema`; `checkResult`, `resultFreshness`.
@@ -55,12 +56,12 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
   update-object, remove-object, add-relation, remove-relation, import {path, mapping}}: the whole new model is
   validated, serialized canonically and prepared as a FileChangeRequest (tool `electrical_model_change`, path,
   before/after SHA-256, diff cut to 2000 lines); applying is `commitChange`. Result {path, sha256, bytes, ids}.
-- Industrial catalog (spec REQ-DATA-d7e27def): shared `industrialCatalogSchema` (kind `vera-industrial-catalog`,
+- Industrial catalog (spec REQ-DATA-d7e27def): `industrialCatalogSchema` of the industrial-catalog plugin (kind `vera-industrial-catalog`,
   format 1), `industrialCatalogDir` (`electrical-automation-catalogs`), `industrialCatalogLimits`,
-  `catalogRequirementSchema` (ops >=, <=, ==, covers over `xMin`/`xMax` pairs). Core pure services
+  `catalogRequirementSchema` (ops >=, <=, ==, covers over `xMin`/`xMax` pairs). Its pure services
   `checkCatalog`/`parseCatalog` (tolerant: unknown keys ignored, unit spellings read, a broken item or
   parameter set aside with a warning, a link that is not http(s) dropped with a warning; the file name wins over the
-  catalog id), shared text normaliser `electrical/text.ts` (AC3 = AC-3, "3 P" = 3P; used by catalog, protection,
+  catalog id), shared text normaliser `text.ts` of the electrical-model plugin (AC3 = AC-3, "3 P" = 3P; used by catalog, protection,
   motor and power quality), `voltagesAbove` (a value cited at a higher voltage of the pair holds below) and `deratedValue` (ambient and
   altitude derating; both shared by the catalog tool, protection and motor drives), `findItems`
   (match `order-code` or `distributor-sku`), `selectItems` (eligible/unknown/eliminated, reasons absent,
@@ -83,20 +84,19 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
   accessories (`usedBy`) of an item; `equivalent` the items of the same catalog that meet a reference's confirmed
   values. Files only: no network, no credential store.
 - Tool `industrial_catalog_import` (write, approval, gated to industrial-catalog, not in read-only sessions;
-  electrical/catalog-import.ts): a CSV, XLSX or ODS table in the header convention `name [unit] {conditions}`
+  05_Software/plugins/industrial-catalog/src/catalog-import.ts): a CSV, XLSX or ODS table in the header convention `name [unit] {conditions}`
   (`knowledge/office.ts` `spreadsheetRows`, no new dependency), or the starter catalog that the industrial-selection
-  skill ships as `starter-catalog.md` (a JSON block, read through the skill loader, so the plugin stays
-  skills-and-docs only), into a new catalog file (`cat-x-2` instead of replacing one); imported values are
+  skill ships as `starter-catalog.md` (a JSON block, read through the skill loader), into a new catalog file (`cat-x-2` instead of replacing one); imported values are
   `extracted`; `confirm` marks a catalog's extracted values (or one source's) confirmed. BMEcat/ETIM not built.
 - Result format 1 has an optional strict `assemblies` list (<= 16; per assembly motor, circuit, method, conditional,
   devices <= 16 {tag, role, item|null, orderCode|null, setting?}, connections <= 32 {from, to, kind power|control},
   interlocks <= 8 {kind mechanical|electrical|sequence, devices, note}); `renderResultReport` lists them.
-- Tool gating: `electricalModelToolNames` (`electrical_model`, `electrical_model_change`) are offered while any plugin
-  of manifest ecosystem `electrical` or `automation` is loaded (`electricalModelPlugin`); each tool of
-  `electricalPluginTools` (`industrial_catalog` -> industrial-catalog, `electrical_network` -> electrical-network,
-  `protection_coordination` -> protection-coordination, `motor_drives` -> motor-drives, `power_quality` -> power-quality-pfc, `lighting_design` -> lighting-design) only while its own plugin ID
-  is loaded (`electricalToolOffered(name, plugins)`). `SessionHost.electricalPlugins` holds the loaded plugin IDs; the
-  desktop sets it from the loaded plugins of those ecosystems. The headless CLI does not set it.
+- Tool gating: a tool is offered while the tool module of the plugin whose plugin.yaml lists it in `tools.names` is
+  loaded, together with every plugin that this plugin `requires` (`electrical_model`, `electrical_model_change` ->
+  electrical-model; `industrial_catalog`, `industrial_catalog_import` -> industrial-catalog; `electrical_network` ->
+  electrical-network; `protection_coordination` -> protection-coordination; `motor_drives` -> motor-drives;
+  `power_quality` -> power-quality-pfc; `lighting_design` -> lighting-design). `loadPluginTools` loads the modules and
+  `SessionHost.pluginTools` carries the tools, in the desktop and in the headless CLI.
 
 ## Invariants
 
@@ -133,17 +133,17 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
 
 | Change requested | Start with | Focused verification |
 |---|---|---|
-| Model fields, limits, result fields | shared electrical-model.ts, spec | electrical/model.test.ts, results.test.ts |
-| Units or known properties | electrical/units.ts | electrical/model.test.ts (units) |
-| Relation types or cardinalities | `relationRules` in model.ts | electrical/model.test.ts (relation rules) |
-| Operations or import mapping | electrical/edit.ts | electrical/tools.test.ts |
-| Views, freshness listing, write preparation | electrical/tools.ts, results.ts | electrical/tools.test.ts |
-| Catalog format, selection, coordination | shared industrial-catalog.ts, electrical/catalog.ts, spec REQ-DATA-d7e27def | electrical/catalog.test.ts |
-| Catalog files and the industrial_catalog tool | electrical/catalog-tool.ts | electrical/catalog-tool.test.ts, catalog-tool-flow.test.ts |
-| Catalog import from tables or the starter catalog | electrical/catalog-import.ts | electrical/catalog-import.test.ts |
-| Text normalising, voltage and derating rules | electrical/text.ts, catalog.ts | electrical/catalog-rules.test.ts |
-| Result assemblies | shared electrical-model.ts, results.ts, report.ts | electrical/motor-drives.test.ts |
-| Offering the tools | electrical/tools.ts (`electricalPluginTools`), sessions/service.ts filter, desktop main/sessions.ts | sessions/electrical-model.test.ts, desktop main/sessions.test.ts |
+| Model fields, limits, result fields | 05_Software/plugins/electrical-model/src/electrical-model-schema.ts, spec | model.test.ts, results.test.ts beside it |
+| Units or known properties | 05_Software/plugins/electrical-model/src/units.ts | model.test.ts beside it (units) |
+| Relation types or cardinalities | `relationRules` in 05_Software/plugins/electrical-model/src/model.ts | model.test.ts beside it (relation rules) |
+| Operations or import mapping | 05_Software/plugins/electrical-model/src/edit.ts | tools.test.ts beside it |
+| Views, freshness listing, write preparation | 05_Software/plugins/electrical-model/src/tools.ts, results.ts | tools.test.ts beside them |
+| Catalog format, selection, coordination | 05_Software/plugins/industrial-catalog/src/industrial-catalog-schema.ts, catalog.ts, spec REQ-DATA-d7e27def | catalog.test.ts beside them |
+| Catalog files and the industrial_catalog tool | 05_Software/plugins/industrial-catalog/src/catalog-tool.ts | catalog-tool.test.ts, catalog-tool-flow.test.ts beside it |
+| Catalog import from tables or the starter catalog | 05_Software/plugins/industrial-catalog/src/catalog-import.ts | catalog-import.test.ts beside it |
+| Text normalising, voltage and derating rules | 05_Software/plugins/electrical-model/src/text.ts, 05_Software/plugins/industrial-catalog/src/catalog.ts | 05_Software/plugins/electrical-model/src/catalog-rules.test.ts |
+| Result assemblies | 05_Software/plugins/electrical-model/src/electrical-model-schema.ts, results.ts, report.ts | 05_Software/plugins/motor-drives/src/motor-drives.test.ts |
+| Offering the tools | `tools` and `requires` in the plugin's plugin.yaml, core plugins/tool-modules.ts, sessions/service.ts (`pluginTools`), desktop main/sessions.ts, cli session-host.ts | 05_Software/plugins/electrical-model/src/electrical-model.test.ts, core plugins/tool-modules.test.ts |
 
 ## Key behaviors
 
@@ -161,7 +161,7 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
 - REQ-FUNC-4437aa41 — read the model through finite views.
 - REQ-FUNC-46374a53 — change the model through an approved prepared change.
 - REQ-REL-cc710d50 — refuse a change when the file changed after preparation.
-- REQ-SEC-4dfa2a5b — offer the tools only to hosts that enable them; never the change tool in read-only.
+- REQ-SEC-4dfa2a5b — offer each tool only while its plugin's tool module and required plugins are loaded; never a write tool in read-only.
 - REQ-FUNC-784f108f — import an exchange file only through an explicit mapping.
 - REQ-TEST-033d495e — two-pump panel fixture.
 - REQ-DATA-d7e27def — read an industrial catalog tolerantly and set aside only what cannot be used.
@@ -179,22 +179,22 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
 
 ## Files
 
-- `05_Software/src/libraries/shared/src/electrical-model.ts` — format-1 schemas, names and limits.
-- `05_Software/src/libraries/core/src/electrical/units.ts` — the unit table and known properties.
-- `05_Software/src/libraries/core/src/electrical/model.ts` — validation, issues, canonical form, hashes.
-- `05_Software/src/libraries/core/src/electrical/edit.ts` — operations and the explicit-mapping import.
-- `05_Software/src/libraries/core/src/electrical/results.ts` — result checks and derived freshness.
-- `05_Software/src/libraries/core/src/electrical/tools.ts` — access port, both tools, host-flag helpers.
+- `05_Software/plugins/electrical-model/src/electrical-model-schema.ts` — format-1 schemas, names and limits.
+- `05_Software/plugins/electrical-model/src/units.ts` — the unit table and known properties.
+- `05_Software/plugins/electrical-model/src/model.ts` — validation, issues, canonical form, hashes.
+- `05_Software/plugins/electrical-model/src/edit.ts` — operations and the explicit-mapping import.
+- `05_Software/plugins/electrical-model/src/results.ts` — result checks and derived freshness.
+- `05_Software/plugins/electrical-model/src/tools.ts` — access port and both tools.
 - `05_Software/tests/fixtures/electrical-model/two-pump-panel.json` — fictional two-pump panel model.
-- `05_Software/src/libraries/shared/src/industrial-catalog.ts` — catalog format-1 schema, folder, limits, requirement schema.
-- `05_Software/src/libraries/core/src/electrical/catalog.ts` — catalog checks, lookup, selection, coordination.
-- `05_Software/src/libraries/core/src/electrical/catalog-tool.ts` — catalog files and the industrial_catalog tool.
-- `05_Software/src/libraries/core/src/electrical/catalog-import.ts` — the industrial_catalog_import tool.
-- `05_Software/src/libraries/core/src/electrical/text.ts` — the shared text normaliser of the electrical engines.
+- `05_Software/plugins/industrial-catalog/src/industrial-catalog-schema.ts` — catalog format-1 schema, folder, limits, requirement schema.
+- `05_Software/plugins/industrial-catalog/src/catalog.ts` — catalog checks, lookup, selection, coordination.
+- `05_Software/plugins/industrial-catalog/src/catalog-tool.ts` — catalog files and the industrial_catalog tool.
+- `05_Software/plugins/industrial-catalog/src/catalog-import.ts` — the industrial_catalog_import tool.
+- `05_Software/plugins/electrical-model/src/text.ts` — the shared text normaliser of the electrical engines.
 - `05_Software/tests/fixtures/industrial-catalog/cat-schneider-tesys.json` — two Schneider families from cited se.com pages.
-- `05_Software/src/libraries/core/src/electrical/catalog.test.ts` — format, links, SKU/variant/accessory, selection, coordination.
-- `05_Software/src/libraries/core/src/electrical/catalog-tool.test.ts` — listing, broken files, tool views, plugin ecosystem.
-- `05_Software/src/libraries/core/src/electrical/model.test.ts` — format, IDs, relations, units, unknowns, round trip, fixture.
-- `05_Software/src/libraries/core/src/electrical/results.test.ts` — result format and freshness.
-- `05_Software/src/libraries/core/src/electrical/tools.test.ts` — views, prepared change, conflicts, import.
-- `05_Software/src/libraries/core/src/sessions/electrical-model.test.ts` — approval, auto-edit, read-only, gating.
+- `05_Software/plugins/industrial-catalog/src/catalog.test.ts` — format, links, SKU/variant/accessory, selection, coordination.
+- `05_Software/plugins/industrial-catalog/src/catalog-tool.test.ts` — listing, broken files, tool views, plugin ecosystem.
+- `05_Software/plugins/electrical-model/src/model.test.ts` — format, IDs, relations, units, unknowns, round trip, fixture.
+- `05_Software/plugins/electrical-model/src/results.test.ts` — result format and freshness.
+- `05_Software/plugins/electrical-model/src/tools.test.ts` — views, prepared change, conflicts, import.
+- `05_Software/plugins/electrical-model/src/electrical-model.test.ts` — approval, auto-edit, read-only, gating.

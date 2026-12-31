@@ -45,8 +45,8 @@ approval binds their hashes; `--source` and `--target` pair in order (1...32 pai
 
 Mounted volumes: Windows - drive letters whose volume label is `CIRCUITPY` (GetVolumeInformationW with critical-error
 dialogs suppressed), with the volume serial number and the read-only flag (FILE_READ_ONLY_VOLUME); Linux - mounts in
-`/proc/self/mounts` whose source is `/dev/disk/by-label/CIRCUITPY*` after links or whose mount point ends in
-`CIRCUITPY`, read-only from the `ro` option, serial from `/dev/disk/by-uuid`. Test seam: `VERA_CIRCUITPYTHON_FAKE_BENCH`
+`/proc/self/mounts` whose device `/dev/disk/by-label` names `CIRCUITPY` (letter case ignored) or, when the device has no
+label link, whose mount-point folder is `CIRCUITPY` with optional digits, read-only from the `ro` option, serial from `/dev/disk/by-uuid`. Test seam: `VERA_CIRCUITPYTHON_FAKE_BENCH`
 names a JSON bench whose `volumes` replace the enumeration; VERA's runner never passes that variable to a program.
 
 boot_out.txt (at most 4 KiB): line 1 `<vendor> CircuitPython <version> on <date>; <board name> with <mcu>`; optional
@@ -92,7 +92,8 @@ Bundle: `adafruit/Adafruit_CircuitPython_Bundle`, tag = `--bundle-tag` (8 digits
 `adafruit-circuitpython-bundle-<platform>-<tag>.zip` for `py` and `<major>.x-mpy`, downloaded from
 `https://github.com/adafruit/Adafruit_CircuitPython_Bundle/releases/download/<tag>/` (test seam
 `VERA_CIRCUITPYTHON_DOWNLOAD_BASE`, accepted only as `http://127.0.0.1:<port>/`), at most 64 MiB each, 60 s timeout.
-Cache: `<home>/bundles/<tag>/<asset>` with `<home>/bundles/<tag>/hashes.json` {asset: sha256}; home =
+Cache: `<home>/bundles/<tag>/<asset>` with `<home>/bundles/<tag>/hashes.json` {asset: {sha256, size,
+downloadedAt, url}}; home =
 `$VERA_CIRCUITPYTHON_HOME` or `~/.vera-circuitpython`. A cached zip is used only when its SHA-256 equals the recorded
 one (`blocked cache-changed` otherwise); a download is recorded after it completes (written aside, renamed). A failed
 download is `error download-failed`.
@@ -152,8 +153,8 @@ write-failed`. `application`: `updated` when every file is
 confirmed, `partially-updated` when some are, `unchanged` when none, `unknown` when the volume vanished.
 `autoreload`: `expected` (the firmware may restart code.py on each write; CircuitPython defers it until writes stop).
 
-With `--capture N --port PORT`: the port is opened before the first write and read until N seconds after the last
-write; the console is parsed as in capture-output. A traceback -> `fail exception`; no run started -> `incomplete
+With `--capture N --port PORT`: the port is opened before the first write and read until a run has
+finished or raised, at the latest N seconds after the last write; the console is parsed as in capture-output. A traceback -> `fail exception`; no run started -> `incomplete
 no-run-observed`; else the run's state (`finished`, `running`).
 
 ### capture-output (REQ-FUNC-9845bd14)
@@ -173,7 +174,7 @@ no banner after file writes, so a deploy capture then reports `autoreload: unkno
 
 ### Results (REQ-FUNC-52e12d99)
 
-Header: `format: 1`, `kind: "circuitpython-tool-result"`, `tool: "circuitpython-tool 1.0.0"`, `operation`,
+Header: `format: 1`, `kind: "circuitpython-tool-result"`, `tool: "circuitpython-tool 0.3.0"`, `operation`,
 `startedAt`, `finishedAt`, `status`, `errors[]` {code, message}, `warnings[]`, plus `runId`, `resultPath`, `volume`
 {path, identity, bound, port} and `firmware` where they apply. report.md mirrors the document. `report` lists each run
 {path, runId, operation, status, identity, firmware, confirmed, librarySet}; a folder without a circuitpython-tool

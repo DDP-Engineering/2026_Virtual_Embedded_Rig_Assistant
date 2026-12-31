@@ -92,7 +92,7 @@ Explicit checks wait for installations of the same plugin. Other plugins can be 
   `/bin/tar` on Linux) extracts into an empty staging folder (for a `.7z`, bsdtar's exit 1 is accepted only when its
   whole output is its notice of entries skipped for unrepresentable names); afterwards every entry must be a file,
   a folder or a link whose target resolves inside the staging folder.
-- A single file and, outside Windows, the resolved `path` of an archive get mode `0755`.
+- Outside Windows, a single file and the resolved `path` of an archive get mode `0755`.
 - The staging folder is renamed to `downloads/<sha256>/`; any failure removes it.
 
 ### find search
@@ -130,7 +130,7 @@ with literal backslashes and a generated call operator. Metacharacters in input 
 ### Status
 
 `{name, kind: pip | script | download | find, state: ready | missing | unavailable, version?, range?,
-hint?, link?, problem?, detail?, downloadAvailable?: true, external?: true, path?}` (`path`: where a ready
+hint?, link?, problem?, detail?, downloadAvailable?: true, external?: true, path?, optional?: true}` (`path`: where a ready
 program was found on this computer), one per declared program in name order.
 
 | State | Problem | When |
@@ -138,8 +138,9 @@ program was found on this computer), one per declared program in name order.
 | `ready` | — | resolves; `version` set |
 | `missing` | none | pip, script or download not installed yet |
 | `missing` | `notFound` | find program not found; `hint` and `link` (first `http(s)://` URL of the hint) |
-| `missing` | `install` | uv failed or the entry point is missing; `detail` = last 2 000 characters of uv's output |
-| `missing` | `download` | transfer failed, HTTP error status, over 2 GiB |
+| `missing` | `install` | uv failed or the entry point is missing; `detail` = last 2 000 characters of uv's output, or the exceeded install time after a timeout |
+| `missing` | `download` | transfer failed, over 2 GiB, or the install time was exceeded |
+| `missing` | `server` | the server answered with an HTTP status other than 200 |
 | `missing` | `sha256` | the downloaded bytes have another hash |
 | `missing` | `archive` | unsafe or unreadable archive, or `path` is not a file |
 | `unavailable` | `platform` | the plugin, the download or the find lists exclude this platform |
@@ -150,7 +151,7 @@ program was found on this computer), one per declared program in name order.
 ### CLI
 
 `vera plugin install --path <folder|zip> --data <dir>` (both required) installs the plugin into `<data>/plugins`,
-then its programs, and prints one JSON status per line; exit 0 when every program is ready, 1 otherwise,
+then its programs, and prints one JSON status per line; exit 0 when every program except a missing optional one is ready, 1 otherwise,
 2 for a usage error.
 
 ## Examples
@@ -172,7 +173,8 @@ the CLI integration test; the clean-machine run is manual.
 
 - Only Windows x64 and Linux x64 builds carry uv; on linux-arm64 pip and script programs are
   unavailable (`uv`) until VERA ships that build.
-- The CLI takes uv only from `05_Software/src/uv/<platform>/` of the workspace it was built in.
+- The packaged CLI takes uv only from `<resources>/uv/`; a CLI built in the workspace takes it only from
+  `05_Software/src/uv/<platform>/` there.
 - Two VERA processes installing into one `<userData>` at the same time are not coordinated beyond the
   staging sweep and the atomic rename of each download folder.
 - A company mirror for CPython downloads is not configurable; the proxy setting applies to uv, while

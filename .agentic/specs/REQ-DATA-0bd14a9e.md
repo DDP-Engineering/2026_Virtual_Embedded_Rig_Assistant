@@ -143,7 +143,8 @@ energy kWh, specific yield h, performance ratio %, and per calendar month of the
 start, end and interval count (at most 100 listed) and a line for any list cut at 2000 entries. Status `incomplete` when gaps exist or a load is not evaluated.
 
 `series.csv`: `time_utc` and, per inverter, `<id>_dc_kw,<id>_ac_kw,<id>_clipped_kw`; per array
-`<id>_poa_wm2,<id>_tcell_c`; `ac_kw`; for a match also `load_kw,self_kw,export_kw,import_kw`. Gap rows have empty
+`<id>_poa_wm2,<id>_tcell_c`; `ac_kw`; for a match also `load_kw,self_kw,export_kw,import_kw`. A comparison's
+series holds `time_utc` and one `<project id>_ac_kw` per project. Gap rows have empty
 cells.
 
 ## Examples

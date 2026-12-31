@@ -21,7 +21,7 @@ backend.py the pinned Bleak and error mapping, scan.py, device.py the managed li
 operations.py read/discover/release, report.py) with spec .agentic/specs/REQ-DATA-e8502710.md;
 tests/plugins/ble-tools.test.ts with the fake Bleak in tests/fixtures/ble-tools/fake-bleak owns its coverage -
 offline evidence plus one opt-in real scan, not proof of a device. Its workspace.py is a byte-identical copy of
-circuitpython-tool's and lifecycle.py of scpi-instruments' (all but the first line); the device lease is platform behaviour, see [Plugin program runner](plugins-runner.md).
+circuitpython-tool's and lifecycle.py of scpi-instruments'; the device lease is platform behaviour, see [Plugin program runner](plugins-runner.md).
 
 For raspberry-pi-linux, start at plugins/raspberry-pi-linux/plugin.yaml, scripts/pi_tool.py and scripts/pi_support/ (cli.py
 dispatch, registry.py the linux-board entries, project.py vera-pi.json and its files, ssh.py host-key trust, login keys
@@ -83,7 +83,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   fixed or typed value) whose `id` must equal the entry's `profile` (`profile-device`), then `find_device_by_address`
   within `connectTimeoutS` (`not-found`), one connect with `pair=False` (WinRT `address_type`, no cached services),
   the GATT check (`profile-mismatch` lists what is missing) and the identity characteristic against the entry's
-  `serial` (`identity-mismatch`; `identity-unchecked` warning when either is absent). Reads (1-100, interval 0.1-60 s)
+  `serial` (`identity-mismatch`; `identity-unchecked` warning when only one of the two is declared). Reads (1-100, interval 0.1-60 s)
   and notifications keep raw hex, length, receive time, UUID, the payload schema and the decoded value; a wrong length,
   invalid UTF-8 or a non-finite float gives `value: null`, `valid: false`; out-of-range keeps the value with `valid:
   false`. Notifications: callback into a 1024 queue, `notifications.jsonl` and `series.csv`, ends at duration, count,
@@ -141,7 +141,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   start-failed, supervisor-lost, lost-by-reboot (never signalled). Results show a short log whole, else head and tail.
   Services: listed units only (`service-not-allowed`); start installs the unit `file` into
   `~/.config/systemd/user`, turns lingering on for keepRunning (`loginctl enable-linger`, else `sudo -n`), restarts
-  and enables; stop also disables a keepRunning unit; a oneshot that ended well passes with warning `exited`.
+  and enables a keepRunning unit; stop also disables it; a oneshot that ended well passes with warning `exited`.
   collect-logs reads `journalctl --user -u UNIT`, else `--user-unit=UNIT` (`journal-empty` when neither has lines).
   identify adds `health` (temperature, `vcgencmd get_throttled` decoded, memory, disk, load, uptime, running tasks)
   with warnings `under-voltage`, `hot`, `disk-low`. fetch copies one file (8 MiB) into the run folder with a text

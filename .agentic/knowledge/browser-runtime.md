@@ -88,7 +88,8 @@ both release the grant and window. Chat Stop uses the existing turn abort.
   installing a certificate authority.
 - The proxy forwards anonymous GET and HEAD requests. Its limits are 32
   in-flight requests, 2,000 requests per session, 16 MiB per resource,
-  128 MiB per session and a 15-second request deadline. Service-worker
+  128 MiB per session, 15 seconds without headers or data and 120 seconds for a
+  whole request. Service-worker
   scripts, protocol upgrades, attachments and encoded responses are denied.
 - Agent browser calls serialize by VERA session. Close has a reserved queue slot.
   The lease admits 80 other calls with 35 seconds for open and 12 for other

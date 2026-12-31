@@ -17,5 +17,4 @@ Catalog lookup may instead take an explicitly entered draft key. Fetch refuses r
 
 Discovery returns discovered model IDs, a manual-entry reason, or a structured failure.
 Catalog data is bounded and validated. Inference diagnostics and stream output pass as the
-provider sent them, and tool calls keep their existing execution semantics. (The known-secret ID
-check, output scrubbing and the request-key tool-call refusal were removed 2026-12-20, TASK-8f46140f.)
+provider sent them, and tool calls keep their existing execution semantics.

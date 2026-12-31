@@ -2,7 +2,7 @@
 
 ## Behavior
 
-The plugin `motor-drives` (ecosystem `electrical`) brings the skill; VERA brings the engine and the write tool
+The plugin `motor-drives` (ecosystem `electrical`) brings the skill, the engine and the write tool
 `motor_drives`, offered only while the plugin `motor-drives` is loaded (never read-only). One run reads the
 electrical model (REQ-DATA-06c0bd54), ONE industrial catalog (REQ-DATA-d7e27def) and, when the request names one, ONE
 stored `protection-coordination` result (REQ-DATA-a5673202) with the `electrical-network` result it names. Per

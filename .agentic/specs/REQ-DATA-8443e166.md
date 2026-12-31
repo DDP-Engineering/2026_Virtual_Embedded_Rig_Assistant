@@ -24,7 +24,7 @@ soft PLC.
 | `release` | `--target ALIAS` | safe | nothing; VERA's cleanup |
 
 Every operation that writes takes `[--run-id ID] [--results-dir DIR]` (default `electrical-automation-results`) and
-`[--timeout SECONDS]` (engineering 10-3000, default 900; runtime 10-600, default 120; test 10-3500, default 600). Exit codes: 0 pass, 1 fail,
+`[--timeout SECONDS]` (engineering 10-3000, default 900; runtime 10-600, default 120; test 10-3500, default 600). Exit codes: 0 pass or executed, 1 fail,
 2 blocked (refused before CODESYS ran, or CODESYS refused before any effect), 3 incomplete or error. stdout holds one
 JSON document `{format: 1, kind: "codesys-tool-result", tool, version, operation, startedAt, finishedAt, status,
 errors[{code, message}], warnings[], ...}`, trimmed to 11000 UTF-16 units from the end of its long lists
@@ -42,7 +42,8 @@ not), `profiles` = the names of `CODESYS/Profiles/*.profile.xml` (file name with
 The optional workbench pin `codesys/environment.json` (`$CODESYS_ENVIRONMENT`) is
 `{format: 1, kind: "vera-codesys-environment", version: "<a.b.c.d>", profile: "<name>"}`, no other field. Selection:
 
-1. Pin present: the install with exactly that version and that profile; else blocked `environment-not-found`.
+1. Pin present: the install with exactly that version and that profile; else blocked `environment-not-found`
+   (version not installed) or `profile-missing` (pinned profile absent).
 2. No pin: the only supported install with exactly one profile; else blocked `environment-ambiguous` (several) or
    the refusal of the closest cause below.
 
@@ -140,7 +141,7 @@ appear in argv, `request.json`, `codesys.log`, `result.json`, `report.md` or std
 what guards the runtime, not the record. Download errors after the downloading login began are `failed` (physical
 `unknown`), never `refused`.
 
-All four read `--build DIR` (a run folder with a `codesys-build` `build.json` whose `bootApplication` holds `path`,
+All five, `test` included, read `--build DIR` (a run folder with a `codesys-build` `build.json` whose `bootApplication` holds `path`,
 `sha256` and `crc {path, sha256}`) and refuse `build-invalid` without it; `build-changed` when the saved project copy,
 the boot application or its `.crc` no longer has its recorded SHA-256. The copy is copied into the call's run folder
 and opened there. The script (API as CODESYS 3.5.22.50 / ScriptEngine 4.2.0.0 offers it, probed 2026-12-01):
@@ -152,7 +153,7 @@ and opened there. The script (API as CODESYS 3.5.22.50 / ScriptEngine 4.2.0.0 of
    naming Device > Communication Settings in CODESYS);
 3. resolves the address with `gateway.find_address_by_ip(host, port)` unless the entry gives one
    (`runtime-unavailable` when none) and runs `gateway.perform_network_scan()`: a target with `device_name` equal to
-   `deviceName` and, for `control-win`, a `type_name` containing "Control Win" must exist
+   `deviceName` and, a `type_name` containing "Control Win" for `control-win` or "Linux" for `control-linux` must exist
    (`target-identity-mismatch`, blocked, before connecting);
 4. sets `device.set_gateway_and_address(gateway.guid, address)`, the device user and `SuppressPrompts`, connects the
    online device and logs in without download (`OnlineChangeOption.Keep`);
@@ -179,7 +180,7 @@ the one the runtime writes on download, and whether the runtime creates a boot a
 `unknown`). `start` checks the boot application file, not the application in memory. The scan's node address and the
 routed address of `find_address_by_ip` differ in form (observed `000D` and `030D.1000.2DDC.7F00.0001`), so the device
 is matched by name and type, and a second device with the declared name is refused `target-identity-mismatch`. Lifecycle (`$VERA_RUN_CONTROL`, as modbus): `identified`
-after the registry and build checks, `acting` with physical `pending` before download/start/stop, `released` with
+after the registry and build checks, `acting` with physical `pending` before download/start/stop/test, `released` with
 `confirmed` after success; `release` records `unknown` and opens nothing.
 
 ## 8 Faults, stop and timeout
@@ -189,4 +190,4 @@ The tool starts CODESYS exactly once per call and never repeats it. Script answe
 (incomplete), `api-incompatible` (blocked). A stop request (`$VERA_RUN_CONTROL/stop`, polled every 0.1 s, or SIGTERM on
 Linux) or the `--timeout` deadline kills the CODESYS process tree (Windows `%SystemRoot%\System32\taskkill.exe /T /F
 /PID`; elsewhere the process group) and ends `incomplete` `stopped` or `timeout` (for a runtime call with the first-connection hint); physical becomes `unknown` for a
-download/start/stop already acting. After the call no process the tool started remains.
+download/start/stop/test already acting. After the call no process the tool started remains.

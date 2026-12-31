@@ -81,7 +81,8 @@ plugins/shell.test.ts and renderer components/command-settings.test.ts.
   id, TASK-c99ca08c) is main-owned: only the internal service patch writes it, the IPC settings
   patch rejects it. Exact contract: [data spec](../specs/REQ-DATA-4a030001.md).
 - Optional `dictation` stores a selected installed-model id or null and a spoken-language code or
-  `auto`. Writes enter the internal settings patch through dedicated dictation IPC.
+  `auto`. Model selection is written through dedicated dictation IPC; the spoken language is written through that IPC or
+  through the settings patch, which accepts `dictation.language` (used by terminal preferences).
   [Dictation](dictation.md) owns model verification and effective selection. The app settings patch
   saves optional `dictationRecordingMode` (`hold` or `toggle`) and the `dictate` shortcut overrides.
 - app.settings.get({}) and app.settings.update(patch) use validated schemas.
@@ -93,7 +94,7 @@ plugins/shell.test.ts and renderer components/command-settings.test.ts.
     like an out-of-range one (REQ-DATA-96ef3dd6). Example: `toolCallsPerTurn` (10–500, default 200, live, app/workbench/session scopes).
   - **Renderer store:** `renderer/hooks/app-advanced.ts` holds the saved application values, set by usePreferences from
     the settings snapshot; lists, the transcript and the terminal tab read it (defaults before it is set).
-  - **Application editor:** seven collapsible groups (agent, tools, images, documents, providers, dictation, interface) scroll below the page actions. The modified-values filter shows
+  - **Application editor:** eight collapsible groups (agent, tools, images, documents, providers, dictation, interface, diagnostics) scroll below the page actions. The modified-values filter shows
     stored overrides and pending edits including resets. Filtering changes the view only (REQ-UX-6c38608e,
     REQ-UX-634d3ec2).
   - **Desktop deadlines:** model discovery, browser navigation and dictation transcription read app values for
@@ -113,7 +114,8 @@ plugins/shell.test.ts and renderer components/command-settings.test.ts.
   userData/logs/vera-YYYY-MM-DD.log. Entries wait in one
   queue that drains with one append per day and batch; at most `MAX_PENDING_DEBUG` (5000) debug entries
   wait, further ones are dropped and reported by one `log.debug.dropped` warning with their count; other
-  levels are always kept. What the turn, run, Extended logging and failure lines contain is
+  levels are always kept. An entry identical in level, message and data to the one before it on the same day is
+  counted, and one `log.repeated` info line gives that count before the next different entry or on flush. What the turn, run, Extended logging and failure lines contain is
   [diagnostics](diagnostics.md).
 
 Renderer preferences consume this snapshot through Query and i18next; [renderer foundation](renderer-foundation.md) owns a separate versioned localStorage geometry record. Main applies nativeTheme after loading and confirmed updates.
@@ -126,11 +128,11 @@ Renderer preferences consume this snapshot through Query and i18next; [renderer 
   strict: unknown keys are invalid. webAccess is required. Providers reject credentials. The optional
   `plugins {index?, proxy?, catalog?, channel?, kit?}` holds the uv package index and proxy (http(s) URLs,
   a user name and password allowed, passed to uv by plugin program installs), the plugin catalog location and
-  release channel (`stable` when unset) and an absolute offline kit folder; renderer patches may set it.
+  release channel (`stable` when unset) and the offline kit as one absolute folder or a list of 1 to 8 distinct ones; renderer patches may set it.
 - The only valid schemaVersion is 1; it is never incremented during development (root AGENTS.md
   development compatibility policy). There are no migrations, backups or read-only mode.
   [Providers](providers.md) owns strict provider writes, non-secret configurations and credential persistence.
-- An unreadable or invalid file is repaired at load (`repairSettings`): unknown keys are dropped and a
+- An invalid file is repaired at load (`repairSettings`): unknown keys are dropped and a
   top-level setting with an invalid value takes its default; text that is not JSON gives the defaults.
   The file as found is kept as `settings.json.damaged` and the repaired settings replace it.
 - Saves use exclusive temporary files, flush/close and same-directory rename. Windows transient

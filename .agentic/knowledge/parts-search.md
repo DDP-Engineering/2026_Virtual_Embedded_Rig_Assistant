@@ -3,19 +3,19 @@
 ## Routing
 
 Select for parts_search, supplier catalogs (Mouser, DigiKey, TME, Farnell, Rutronik), the parts search form in the parts-search plugin's Configuration,
-supplier credentials or the parts.access.* channels. Start at 05_Software/src/libraries/core/src/parts/
-(configured.ts, suppliers.ts, provider.ts, http.ts) and tools/parts.ts, with spec
-.agentic/specs/REQ-DATA-9fd50acb.md. Tests: core/src/parts/parts.test.ts, desktop main/parts-access.test.ts,
+supplier credentials or the parts.access.* channels. Start at 05_Software/plugins/parts-search/src/
+(configured.ts, suppliers.ts, provider.ts, http.ts, tool.ts) and 05_Software/src/libraries/core/src/plugins/parts-port.ts, with spec
+.agentic/specs/REQ-DATA-9fd50acb.md. Tests: parts.test.ts and parts-access.test.ts there, desktop main/parts-access.test.ts,
 renderer components/parts-access.test.ts, cli/src/parts-env.test.ts. The offline comparison program parts-compare
 belongs to [official plugins](official-plugins-electronics.md); general web search belongs to [web search](web-search.md).
 
 ## Purpose and boundaries
 
-A first-party host capability for the official `parts-search` plugin: plugin programs never receive VERA secrets,
-so authenticated supplier search runs in VERA itself and reaches the agent only as the read-class tool
-`parts_search`. It searches, normalizes and groups; it never orders, never stores a supplier result (Farnell, TME and
-DigiKey terms forbid or restrict it) and never sends anything but the query or part number, the limit and the
-region. No generic proxy, no endpoint for scripts, no automatic upload of schematics or BOMs.
+The tool module of the official `parts-search` plugin: the plugin's programs never receive the supplier credentials,
+so authenticated supplier search runs in this module inside VERA and reaches the agent only as the read-class tool
+`parts_search`. It searches, normalizes and groups; requests to one supplier start at least 250 ms apart, waiting at most 2 s; it never orders, never stores a supplier result (Farnell, TME and
+DigiKey terms forbid or restrict it) and never sends anything but the query or part number, the manufacturer, the limit, the in-stock
+wish and the region, language and currency. No generic proxy, no endpoint for scripts, no automatic upload of schematics or BOMs.
 
 ## Public interface
 
@@ -42,8 +42,9 @@ region. No generic proxy, no endpoint for scripts, no automatic upload of schema
 - IPC parts.access.get / save {preferences, supplier?, credential? {secret, id?}} / removeKey /
   test {testId, supplier} / cancel. Settings `partsSearch` is optional; readers apply `partsSearchDefaults`
   (every supplier off, US, en, USD, uk.farnell.com).
-- Core exports ConfiguredPartsProvider, PartsAccessBlocked, unavailablePartsTools, officialPartsPlugin,
-  partsAdapters, partsJson, PartsSearcher (the ToolContext/SessionServiceHost port `parts`).
+- Core exports configuredPartsProvider, PartsAccessBlocked, unavailablePartsTools, officialPartsPlugin,
+  PartsProvider, PartsProviderHost and PartsSearcher (the ToolContext/SessionHost port `parts`); ConfiguredPartsProvider,
+  partsAdapters and partsJson belong to the plugin's module.
 
 ## Invariants
 
@@ -53,13 +54,13 @@ region. No generic proxy, no endpoint for scripts, no automatic upload of schema
 - Fixed endpoints only (exact origin and path), redirect error, 30 s per request, 4 MiB body; one retry after 429
   bounded to 5 s; fixed messages per failure, never a body, URL or credential.
 - Credentials in `parts:<id>` slots (`api_key`, `env.id` for DigiKey client id and TME token); snapshot shows only
-  keyConfigured/storage; without OS encryption a key is saved unprotected, with no prompt; save and removeKey revoke calls in flight and drop tokens; a
+  keyConfigured/storage and, for a key that cannot be read, keyUnreadable; without OS encryption a key is saved unprotected, with no prompt; save and removeKey revoke calls in flight and drop tokens; a
   Web access change revokes too. Supplier answers are returned as sent, unredacted, also when they echo a key.
 - Tokens (DigiKey, TME): one request at a time per supplier and credential, reused until 60 s before expiry on
   the provider's clock, refreshed once on 401/403.
 - Grouping: offers of one MPN (case-insensitive) whose manufacturers normalize to the same name form one device
   (accents and company suffixes dropped, alias table TI, onsemi, ST, Würth, ADI/Maxim ...; the same table in
-  core parts/provider.ts and the plugin's parts_support/names.py). The DigiKey substitutions and in-stock
+  the plugin's src/provider.ts and scripts/parts_support/names.py). The DigiKey substitutions and in-stock
   options, Mouser manufacturerName/InStock and the Farnell store currencies are tested on mocked HTTP only; no
   supplier mapping has been checked against a live API (REQ-TEST-d3aeb7d8 open).
 
@@ -76,16 +77,17 @@ REQ-TEST-d3aeb7d8 live probes (open until the user enters keys).
 
 | Change | Start | Verification |
 |---|---|---|
-| A supplier's request or field mapping | core/src/parts/suppliers.ts | parts.test.ts fixtures; live probe (REQ-TEST-d3aeb7d8) |
-| Transport, limits, retry | core/src/parts/http.ts | parts.test.ts transport block |
-| Gate, tokens, revocation | core/src/parts/configured.ts; main/sessions.ts; cli/run.ts | parts.test.ts access block; parts-env.test.ts |
+| A supplier's request or field mapping | plugins/parts-search/src/suppliers.ts | parts.test.ts fixtures; live probe (REQ-TEST-d3aeb7d8) |
+| Transport, limits, retry | plugins/parts-search/src/http.ts | parts.test.ts transport block |
+| Gate, tokens, revocation | plugins/parts-search/src/configured.ts; core/src/plugins/parts-port.ts; main/sessions.ts; cli/session-host.ts | parts.test.ts access block; parts-env.test.ts |
 | Preferences, credentials, test (form in the parts-search plugin's Configuration) | main/parts-access.ts; renderer/components/parts-access.tsx, plugin-configuration.tsx; locales | parts-access.test.ts (main and renderer); check:i18n |
 | Contracts and IPC | shared/src/parts-search.ts, settings.ts, ipc.ts, tools.ts | ipc-router.test.ts; bridge.test.ts; typecheck |
 
 ## Files
 
 Under 05_Software/src: libraries/shared/src/{parts-search,settings,ipc,tools,index}.ts;
-libraries/core/src/parts/{http,provider,suppliers,configured}.ts, tools/{parts,context,registry}.ts,
+libraries/core/src/plugins/{parts-port,tool-modules}.ts, tools/context.ts,
 sessions/service.ts, index.ts; apps/desktop/src/main/{parts-access,sessions,index}.ts;
-apps/desktop/src/renderer/components/{parts-access,settings,workbench-tools}.tsx, mocks/mockApi.ts,
-locales/{en,ro,de}.json; apps/cli/src/{parts-env,run}.ts.
+apps/desktop/src/renderer/components/{parts-access,plugin-configuration,workbench-tools}.tsx, mocks/mockApi.ts,
+locales/{en,ro,de,fr}.json; apps/cli/src/{parts-env,session-host}.ts. The search itself: 05_Software/plugins/parts-search/src/
+{index,tool,configured,provider,suppliers,http}.ts.

@@ -7,7 +7,7 @@ title = "Reject invalid desktop notification settings"
 status = "active"
 
 requirement = """
-If a notification preference is invalid in a settings file or patch, VERA shall reject that input as invalid.
+If a notification preference is invalid, VERA shall refuse a settings patch that carries it as INVALID and, when it is in the settings file, load the default notification preferences in place of the stored ones.
 """
 
 verification = "Parse stored settings with an omitted or mistyped entry and typed IPC patches with an unknown choice, key or non-boolean approval value; assert rejection and accept either valid partial entry."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-23
-updated = 2026-11-23
+updated = 2026-12-31

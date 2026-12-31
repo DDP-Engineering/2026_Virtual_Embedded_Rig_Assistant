@@ -24,7 +24,7 @@ in each workbench's `.vera/workbench.yaml`, written by `WorkbenchService.toggleP
 composes one global store at `<userData>/plugins` and workbench-bound views.
 
 A clean review marks the package eligible for catalog skills-only admission when it contains a valid skill,
-all skill metadata is valid, and it declares no programs, rules, required plugins or settings. Files consist of
+all skill metadata is valid, and it declares no programs, rules, agent tools, required plugins or settings. Files consist of
 the manifest and UTF-8 Markdown in recognized localized help pages, declared local documents or valid skill folders.
 
 A bound `PluginStore` discovers immediate `.vera/plugins/<id>` packages, including invalid entries,
@@ -70,7 +70,7 @@ installed from a draft ([plugin builder](plugins-builder.md)).
   `<userData>/plugins`.
 - IPC: `plugins.list {workbenchId?}` → summaries with `enabled`; `plugins.choose {kind: folder|zip}` →
   `{path|null}` (instrumented builds: `VERA_TEST_PLUGIN_PATH`); `plugins.review {path}` → `pluginReviewSchema`
-  `{path, kind, sha256, issues, manifest?, installed?}`; `plugins.install {path, sha256}` (absolute
+  `{path, kind, sha256, issues, manifest?, composition?, skillsAndDocumentationOnly?, help?, installed?}`; `plugins.install {path, sha256}` (absolute
   folder or .zip, the reviewed hash) → installed summary; `plugins.uninstall {id}`; `plugins.toggle {workbenchId, id,
   enabled}`. The browser mock keeps installed plugins in memory.
 - WorkbenchService `loadPlugins(id)` -> the enabled plugins that load (installed, issue-free,
@@ -88,7 +88,7 @@ installed from a draft ([plugin builder](plugins-builder.md)).
   `install.json`, more than 4096 files or a 256 KiB manifest (INVALID), before anything is written; the
   package size is not limited. Zip entries are counted from the central directory before inflating;
   an entry over 128 MiB or a zip over 512 MiB inflated is refused (`PLUGIN_LIMITS`).
-- A package read from a folder leaves out `.git`, `__pycache__`, `.venv`, `.DS_Store` and `Thumbs.db` entries at any
+- A package read from a folder leaves out `.git`, `__pycache__`, `.ruff_cache`, `.pytest_cache`, `.mypy_cache`, `.venv`, `.DS_Store` and `Thumbs.db` entries at any
   depth (`DRAFT_LEFT_OUT`, listed as `leftOut`); an installed folder is read whole, so they still count against its hash.
 - An invalid manifest refuses install with INVALID and `params {issue, path?}`; the installed
   plugins stay unchanged. A valid reinstall replaces the whole folder through `staging/` (the old folder moved aside as

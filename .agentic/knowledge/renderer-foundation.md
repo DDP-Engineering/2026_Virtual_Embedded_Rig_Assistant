@@ -2,7 +2,7 @@
 
 ## Routing
 
-Select for Welcome/App Settings, memory routes, panels, theme, text scale, UI language,
+Select for the sidebar, New Workbench, App Settings, memory routes, panels, theme, text scale, UI language,
 keyboard/contrast and catalog auditing. Start at 05_Software/src/apps/desktop/src/renderer/App.tsx;
 focused acceptance is tests/e2e/mock.spec.ts and the foundation test in tests/e2e/shell.spec.ts.
 [Application data](app-data.md) owns the settings schema/service;
@@ -13,7 +13,7 @@ focused acceptance is tests/e2e/mock.spec.ts and the foundation test in tests/e2
 
 ## Purpose and boundaries
 
-React supplies the responsive shell, Welcome workbench management and Settings seams. Appearance and Language
+React supplies the responsive shell, workbench management and Settings seams. Appearance and Language
 edit the existing typed settings API through TanStack Query. Main sets nativeTheme from confirmed
 settings. Renderer owns separate UI geometry storage and i18next presentation.
 
@@ -29,20 +29,20 @@ Theme tokens, text sizes, product-wide UI rules and keyboard conventions are in 
 
 ### Sidebar and main area
 
-- The expanded sidebar has New Workbench, Open Workbench and Plugins, the recent workbench list
+- The expanded sidebar has New Workbench, Open Workbench, Plugins and Scheduled tasks, the recent workbench list
   (pinned first, the active workbench's sessions nested under it), and at the bottom Settings beside
   the DDP Engineering maker logo. A workbench row menu offers Pin/Unpin, Move up/Move down, Edit
   workbench, Open in Explorer, Close workbench and Remove from list; a missing folder shows
   "Folder missing". Collapsed, the rail keeps the actions and adds a Workbenches button that expands it.
 - With no workbench, page or session shown, the main area shows only the VERA mark
-  (`data-empty-workbench`), plus model setup when no default model is set.
+  (`data-empty-workbench`), plus the message that no model is selected when no default model is set.
 
 ### Right panel tabs
 
-- Tab order is `rightPanelTabIds` (shared `workbench.ts`): Instructions and skills (`context`),
-  Files (`docs`), Changes, Artifacts, Plan, Bookmarks, Runs, Terminal. The workbench field
+- Tab order is `rightPanelTabIds` (shared `workbench.ts`): Files (`docs`),
+  Changes and artifacts (`changes`), Plan, Bookmarks, Runs, Terminal, Instructions and skills (`context`). The workbench field
   `interface.right_panel_tabs` (Edit workbench > Interface > Right panel tabs) picks the visible
-  tabs; `defaultRightPanelTabs` is every tab except Bookmarks.
+  tabs; `defaultRightPanelTabs` is every tab except Bookmarks, Runs and Instructions and skills.
 - Instructions and skills, recorded changes, artifacts, Plan and Bookmarks have session content
   only with an open chat. Changes and artifacts also shows local Git changes and a separate inline
   comparison mode when Git status is enabled, even without a session. Files, Runs and Terminal have content
@@ -52,7 +52,7 @@ Theme tokens, text sizes, product-wide UI rules and keyboard conventions are in 
   not open a collapsed panel or change the selection when switching sessions in the same workbench.
 - With every tab hidden the panel and its toggle are absent and the main area offers a Right
   panel tabs button; a shortcut or request for a hidden tab shows a status naming the setting
-  instead of revealing it. Close is a control, not a tab.
+  instead of revealing it; only Open plan shows the hidden Plan tab. Close is a control, not a tab.
 
 ## Public interface
 
@@ -66,28 +66,28 @@ app and current-workbench switches. [Desktop browser runtime](browser-runtime.md
 owns the browser policy and focused UI acceptance.
 
 Settings → Commands uses `components/command-settings.tsx` and the shared shell setting. Save and
-Cancel control a local draft; clearing the field selects automatic resolution. Localized labels,
-placeholder and built-in tool description exist in en/ro/de/fr. Shell approvals show literal command,
-cwd and executable shell, with Approve/Deny; prefix grants are a separate work package. Focused
+Cancel control a local draft: a radio choice of Automatic, the detected shells (absent ones disabled) and
+Custom with a path field; Automatic selects automatic resolution. Localized labels and built-in tool description exist in en/ro/de/fr. Shell approvals show literal command,
+cwd and executable shell, with Approve/Deny; saved command prefixes are managed in Edit workbench → Agent and chat. Focused
 component coverage is command-settings.test.ts and session/approval-card.test.ts in all four languages.
 
 
 - The title bar opens a localized Activity dialog with modal Tab navigation, Escape dismissal and
   focus restoration. It shares the sidebar's operational query and uses the shared pager for unread
   replies. Activating a session uses the dirty editor guard and linked transcript focus.
-- App switches Welcome, Settings and session memory routes; Ctrl+, opens Settings while the exact renderer URL stays intact. Global actions yield to modal/handled/repeated/composing keys; the skip-content control focuses main without URL changes.
-- Welcome remains mounted in Settings, retaining the active workbench. Create/open, recents,
-  read-only/warnings and the keyboard pinned dialog are owned by [workbench](workbench.md).
+- App switches New Workbench, workbench editor, Settings, Plugins, Scheduled tasks, Help and session memory routes; Ctrl+, opens Settings while the exact renderer URL stays intact. Global actions yield to modal/handled/repeated/composing keys; the skip-content control focuses main without URL changes.
+- The active workbench stays open while Settings is shown. Create/open, recents,
+  read-only/warnings and the WORKBENCH.md editor under Instructions are owned by [workbench](workbench.md).
 - Shell supplies resizable/collapsible sidebar and right panel; session Context shows pinned context/skills, Changes presents completed session edits/counts/diffs and reveal through the [Changes](changes.md) component; Docs presents the live document index; documents open as tabs of the chat area beside the Chat tab ([document viewer](document-viewer.md)); Artifacts opens/reveals/exports session content; Plan displays current session todos; Bookmarks (opt-in: `defaultRightPanelTabs` leaves it out of new workbenches and Restore defaults) lists, filters, jumps to and removes current-session bookmarks ([transcript navigation and bookmarks](chat-ui-transcript-navigation.md)); Runs lists the open workbench's plugin program runs with their logs and Stop ([Plugins page and Runs tab](plugins-ui.md)).
   Below 1280 px the right panel overlays the centre, so a first start opens the window 1280 px wide when the screen allows (`main/window-state.ts`). Tabs expose stable linked panels and a single Tab stop with Left/Right/Home/End activation.
-- Settings opens on Appearance and language. Settings pages (`useSettingsSections`, components/settings.tsx) are Providers, Web access, Appearance and language (Light/Dark/System, six interface scales, chat and code text sizes, System/en/ro/de/fr), Commands, Dictation ([local models, spoken language, recording mode and shortcuts](dictation.md)), Keyboard shortcuts, Updates (distribution-specific state/actions), Data & privacy (the confirmed delegated Full Access switch, the Memory default, the notification preferences and background operation, with explicit Save/Cancel), Advanced and About. [Providers](providers.md) owns masked credential fields, endpoint forms and the unencrypted-storage notice.
-- Settings save policy (REQ-UX-032aab57, REQ-UX-6a1c936e, REQ-UX-58a693f3): Appearance, Commands, Keyboard shortcuts, Updates, Data & privacy (memory, notification and background drafts) and Advanced render `SettingsPageHeader` (Cancel/Save top right) over `useSettingsDraft`, which drops edits equal to the confirmed value, so a confirmed save clears the draft and a failed one keeps it. Pages report dirty through `Settings dirtyChanged`; App `leaveEditor` and the guarded `setSection` ask Discard/Stay (`projects.discardChanges`) before leaving Settings or switching pages. Appearance edits are previewed through `hooks/appearance-preview.ts`, merged over confirmed values in usePreferences and cleared on unmount. Update actions (check, download, restart) stay immediate. The session Advanced dialog (REQ-UX-8663749f) keeps a draft and sends `session.advanced.set` per changed key only on Save. Its **Compact now** button (`data-action="compact-session"`, REQ-UX-692b8471) calls `session.compact` at once, outside the draft; it is disabled while the session runs, waits for approval or summarizes, shows the outcome as a status line and a refusal as an error. `AdvancedField` renders a switch key as a select Inherit/On/Off whose Inherit option names the inherited state and source (REQ-UX-91d7a481); `advancedFieldValue` keeps only a stored value of the setting's own type. A choice key renders as a select of Inherit and its options (REQ-UX-6a8a987d). The Live timing tooltip reads "Applies right away" and New "Applies to the next terminal, worker, run or opened session". The shared pager (`components/pager.tsx`, REQ-UX-052f5851) starts a list at its own size, else the resolved Rows per page from `hooks/app-advanced.ts`; a size picked in the list stays for that list (REQ-UX-441b5a9d). Providers (model ticks and default model) and Web access render the same header over their own drafts; Dictation has no header.
+- Settings opens on Appearance and language. Settings pages (`useSettingsSections`, components/settings-sections.ts) are Providers, Web access, Appearance and language (System/Light/Dark and eleven named themes, six interface scales, chat and code text sizes, System/en/ro/de/fr), Commands, Roles, Dictation ([local models, spoken language, recording mode and shortcuts](dictation.md)), Keyboard shortcuts, Updates (distribution-specific state/actions), Data & privacy (the confirmed delegated Full Access switch, the Memory default, the notification preferences and background operation, with explicit Save/Cancel), Import chats, Advanced and About. [Providers](providers.md) owns masked credential fields, endpoint forms and the unencrypted-storage notice.
+- Settings save policy (REQ-UX-032aab57, REQ-UX-6a1c936e, REQ-UX-58a693f3): Appearance, Keyboard shortcuts, Updates, Data & privacy (memory, notification and background drafts) and Advanced render `SettingsPageHeader` (Cancel/Save top right) over `useSettingsDraft`, which drops edits equal to the confirmed value, so a confirmed save clears the draft and a failed one keeps it. Pages report dirty through `Settings dirtyChanged`; App `leaveEditor` and the guarded `setSection` ask Discard/Cancel (`projects.discardChanges`) before leaving Settings or switching pages. Appearance edits are previewed through `hooks/appearance-preview.ts`, merged over confirmed values in usePreferences and cleared on unmount. Update actions (check, download, restart) stay immediate. The session Advanced dialog (REQ-UX-8663749f) keeps a draft and sends `session.advanced.set` per changed key only on Save. Its **Compact now** button (`data-action="compact-session"`, REQ-UX-692b8471) calls `session.compact` at once, outside the draft; it is disabled while the session runs, waits for approval or summarizes, shows the outcome as a status line and a refusal as an error. `AdvancedField` renders a switch key as a select Inherit/On/Off whose Inherit option names the inherited state and source (REQ-UX-91d7a481); `advancedFieldValue` keeps only a stored value of the setting's own type. A choice key renders as a select of Inherit and its options (REQ-UX-6a8a987d). The Live timing tooltip reads "Applies right away" and New "Applies to the next terminal, worker, run or opened session". The shared pager (`components/pager.tsx`, REQ-UX-052f5851) starts a list at its own size, else the resolved Rows per page from `hooks/app-advanced.ts`; a size picked in the list stays for that list (REQ-UX-441b5a9d). Providers (model ticks and default model), Web access, Commands and Roles render the same header over their own drafts; Dictation renders it over `useSettingsDraft`.
 - About renders a brand band (DDP logo, name, version, license name and Required Notice lines), the application name, version, platform, architecture, portable state and system locale
-  from strict app.info, optional runtime versions (Electron, Chromium, Node.js, V8 from AppInfo.runtime), the license text (repo-root LICENSE.txt) and a third-party components table. Home contains workbench actions and recents. Build/signing labels do not
+  from strict app.info, optional runtime versions (Electron, Chromium, Node.js, V8 from AppInfo.runtime), the license text (repo-root LICENSE.txt) and a third-party components table. The sidebar contains workbench actions and recents. Build/signing labels do not
   appear in the presentation; native packaging owns compiled identity and signature checks.
 - usePreferences and useSettingsSnapshot share the app.settings query; cancellation-aware reads reject stale completions after newer confirmed data. Mutations cancel older reads before publishing their confirmed snapshot. The owner invalidates on settings.changed
   and cleans up its app subscription. Failure displays localized structured errors and retry.
-- System theme follows prefers-color-scheme; root data-theme is light/dark. Main nativeTheme.themeSource
+- System theme follows prefers-color-scheme; root data-theme is light or dark for System, otherwise the chosen theme id. Main nativeTheme.themeSource
   follows the persisted setting. Root font is14px times scale; geometry and code use rem.
 - System language resolves app.info.locale to en/ro/de/fr, otherwise en. All labels/accessibility/error
   text comes from English-source and Romanian/German/French catalogs; dates and numbers format with the interface
@@ -188,4 +188,4 @@ follow the current layout key). Windows input without code normalizes standard
 shifted symbols to their base keys; recorder feedback rejects unsupported keys.
 Key-search activation focuses its input before the next key can execute a command.
 
-Settings includes a separately mounted Web access section. Its global checkbox, Exa/Tavily/Brave selector and capability-aware authentication choice, non-prefilled provider-specific password cleared on switching and inline save/test/remove actions use dedicated IPC. Connection results stay in a centered translated modal with one Close button and restored focus; stale/cancelled results cannot reopen it. en/ro/de labels, consent and native screenshot geometry are verified. See [web access](web-search.md).
+Settings includes a separately mounted Web access section. Its global checkbox, Exa/Tavily/Brave selector and capability-aware authentication choice, non-prefilled provider-specific password cleared on switching, the header Save/Cancel and inline test/remove actions use dedicated IPC. Connection results stay in a centered translated modal with one Close button and restored focus; stale/cancelled results cannot reopen it. en/ro/de labels, consent and native screenshot geometry are verified. See [web access](web-search.md).

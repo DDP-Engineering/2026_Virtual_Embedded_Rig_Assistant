@@ -18,7 +18,7 @@ single-instance lock. The test harness uses Chromium's `--user-data-dir` argumen
 Coordinates and sizes must be safe integers; width is 1024–32768 and height is 640–32768. A saved
 rectangle requires at least 100×100 pixels of intersection with a connected display work area.
 Missing, malformed, unreadable, invalid, other-version or off-screen state returns centered defaults:
-1200×800, limited to the first supplied work area and bounded below by 1024×640. The next close
+1280×800, limited to the first supplied work area and bounded below by 1024×640. The next close
 overwrites that file with the current bounds.
 
 `saveWindowState(path, bounds)` validates bounds, creates the parent directory, writes the version-1

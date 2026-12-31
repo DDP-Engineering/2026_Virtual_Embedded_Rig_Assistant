@@ -1,6 +1,6 @@
 # kicad-layout: candidate boards, operations, checks and the apply tool
 
-Spec for the `kicad-layout` plugin and VERA's `apply_candidate` tool (TASK-6101faa4, ELEC-06). Units are millimetres
+Spec for the `kicad-layout` plugin and its `apply_candidate` tool (TASK-6101faa4, ELEC-06). Units are millimetres
 and degrees everywhere; KiCad's nanometres are converted at the API boundary. Formats stay at version 1.
 
 ## 1. Programs
@@ -8,8 +8,8 @@ and degrees everywhere; KiCad's nanometres are converted at the API boundary. Fo
 - `kicad-cli`: found as the `kicad` plugin finds it (`%ProgramFiles%/KiCad/*/bin/kicad-cli.exe`, `/usr/bin/kicad-cli`,
   PATH), version range `>=10.0,<11`. Every direct `kicad-cli` command except version and help is blocked.
 - The PCB editor is `pcbnew` (`pcbnew.exe` on Windows) in the folder of that kicad-cli; it is never a program of its own.
-- `kicad-layout-tool`: the script `scripts/kicad_layout_tool.py`, `uses: [kicad-cli]`, `gui: true` (it starts KiCad's
-  PCB editor window, so VERA's runner passes it the desktop's display variables, which other programs never get), with
+- `kicad-layout-tool`: the script `scripts/kicad_layout_tool.py`, `uses: [kicad-cli]`, `gui: true` (a declaration that it
+  starts KiCad's PCB editor window; VERA's runner passes the desktop's display variables to every program), with
   the PEP 723 dependencies
   `kicad-python==0.8.0`, `protobuf==5.29.6`, `pynng==0.9.0`. kicad-python's version check is not called (it refuses
   any KiCad newer than its 10.0.6 build; KiCad keeps existing API messages stable).
@@ -39,11 +39,11 @@ and degrees everywhere; KiCad's nanometres are converted at the API boundary. Fo
 ## 3. Run folder
 
 `open` creates `<results-dir>/<run-id>/` exclusively (results dir default `electronics-results`, inside the
-workbench, anywhere outside `.vera` in Bypass mode; run id as in `kicad-tool`: `[A-Za-z0-9._-]{1,64}`, default UTC time plus 8 hex digits):
+workbench, anywhere outside `.vera` in Bypass mode; run id as in `kicad-tool`: 1 to 64 letters, digits, `.`, `_` or `-`, starting and ending with a letter or digit, no Windows device name; default UTC time plus 8 hex digits):
 
 | Path | Content |
 |---|---|
-| `candidate/` | copy of the board, `<stem>.kicad_pro`, and when present `<stem>.kicad_dru`, `fp-lib-table` and the `.kicad_sch` files of the board's folder |
+| `candidate/` | copy of the board, `<stem>.kicad_pro`, and when present `<stem>.kicad_dru`, `fp-lib-table` (left out with a warning when it or a project text variable names a network path) and the `.kicad_sch` files of the board's folder |
 | `state.json` | the candidate state (§4); rewritten after every operation that saves |
 | `board.json` | the inventory (§5) of the candidate as KiCad last saved it |
 | `board-open.json` | the inventory right after `open`: changes and nets are compared with it |
@@ -60,7 +60,7 @@ it started.
 ## 4. state.json
 
 ```json
-{ "format": 1, "kind": "kicad-layout-state", "runId": "...", "tool": "kicad-layout-tool", "toolVersion": "0.3.1",
+{ "format": 1, "kind": "kicad-layout-state", "runId": "...", "tool": "kicad-layout-tool", "toolVersion": "0.4.1",
   "kicad": "10.0.8",
   "source": { "path": "boards/main.kicad_pcb", "sha256": "...", "bytes": 12345 },
   "candidate": { "path": "candidate/main.kicad_pcb", "sha256": "...", "memorySha256": "..." },
@@ -105,7 +105,7 @@ count). The agent composes edit requests from it.
   updates twice); one `place` sets `at` and `orientation` together.
 - `place`: a footprint by reference, `uuid` optional (must match when given); `at` and/or `orientation` (absolute,
   normalized to [0, 360)).
-- `align`: 2..64 distinct references and exactly one of `x` or `y`: every footprint gets that coordinate; with
+- `align`: 2..1024 distinct references and exactly one of `x` or `y`: every footprint gets that coordinate; with
   `pitch` (> 0) they are also spaced along the other axis in the listed order, starting at the first footprint's
   current position.
 - `keepout`: a rule area on 1..32 enabled copper layers, a polygon of 3..64 points, `forbid` a non-empty subset of
@@ -196,9 +196,9 @@ most 64 characters.
 editor) only when the bound document's in-memory text still matches `memorySha256`; otherwise it refuses
 (`changed`) and leaves the window. It removes KiCad's lock files from `candidate/`. The run folder stays.
 
-## 10. apply_candidate (VERA core)
+## 10. apply_candidate (the plugin's tool module)
 
-A host tool, `{ "run": "<run folder allowed by the current tool scope>" }`, offered while the official `kicad-layout` plugin is
+A tool, `{ "run": "<run folder allowed by the current tool scope>" }`, offered while the official `kicad-layout` plugin is
 enabled in the workbench and never in read-only mode. It reads state.json and refuses (nothing written) when:
 - the run folder or state.json is not a kicad-layout run allowed by the current tool scope, or the candidate is not a regular
   `.kicad_pcb` file inside the run folder starting with `(kicad_pcb` and at most 64 MiB;

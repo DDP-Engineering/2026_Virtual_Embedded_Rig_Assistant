@@ -6,7 +6,7 @@ title = "Classify every ble-tool operation at its highest effect"
 
 status = "active"
 
-requirement = "The ble-tools plugin rules shall classify --version, --help, capabilities and report as safe, scan, identify, discover-services, read-characteristic and subscribe-notifications as device-read, write-characteristic and release as device-write, any call with --side-effects as device-write and any call with --persistent as irreversible."
+requirement = "The ble-tools plugin rules shall classify --version, --help, capabilities and report as safe, scan, identify, discover-services, read-characteristic and subscribe-notifications as device-read, write-characteristic and release as device-write, a read-characteristic or subscribe-notifications call with --side-effects as device-write and a write-characteristic call with --persistent as irreversible."
 
 verification = "classifyCommand over the manifest rules gives the stated risk for each operation and option."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-31

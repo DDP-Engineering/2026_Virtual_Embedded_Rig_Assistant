@@ -32,7 +32,8 @@ the run folder, or an internal error):
 
 Writing operations take `--results-dir <dir>` and `--run-id <id>`; an existing run folder is refused. The folder is
 created only after the calculation finished and the result is serialised, so a run stopped during its calculation
-leaves no folder. Paths stay inside the working directory (anywhere a file tool reaches in Bypass), never in `.vera`.
+leaves no folder. Paths stay inside the working directory (anywhere a file tool reaches in Bypass); the results
+directory never lies in `.vera`.
 
 ## Matrix
 
@@ -113,8 +114,8 @@ The model is `pybamm.lithium_ion.<type>(options={"thermal": thermal})`; paramete
 matrix voltage window (open-circuit voltages at 0 and 100 % SOC and both cut-offs, so SOC spans the cell's rated
 window), then the overrides, with `Ambient temperature [K]` and `Initial temperature [K]` from the ambient. Steps become one PyBaMM
 experiment: current, power and C-rate steps for their duration, rest steps, groups expanded; a CSV is one drive-cycle step (current
-or power). Every step terminates at `voltageMin` (and `voltageMax` while charging), at `socMin` and at
-`temperatureMax` through custom terminations. SOC = initialSoc − discharged capacity / nominal capacity. The solver is
+or power). Discharge and rest steps terminate at `voltageMin` and `socMin`, charging steps at `voltageMax`, and every
+step at `temperatureMax`, through terminations. SOC = initialSoc − discharged capacity / nominal capacity. The solver is
 PyBaMM's default for the experiment; its failure is caught. Hashes: the model hash is SHA-256 of the canonical JSON of
 {type, thermal, pybamm version}; the parameter hash of the sorted resolved scalar parameters (functions by their
 name); the profile hash of the expanded steps or of the CSV file bytes.
@@ -147,7 +148,8 @@ In a sweep each case runs in a child process that is stopped when `maxSeconds` r
 run. compare-measured taken to the cut-off marks `profile-completed` not-evaluated.
 
 `series.csv`: `time_s,current_a,voltage_v,power_w,soc_pct,discharged_ah` and, when lumped, `temperature_c`; one row
-per solver output point. compare-measured adds `measured_voltage_v` at the measured times.
+per solver output point. compare-measured adds `measured_voltage_v`, the measured voltage
+interpolated at each output point up to the last measured time.
 
 ## battery-ups-sizing export
 
@@ -156,8 +158,8 @@ export-cell-profile, the same model inputs and files as estimate-autonomy), `pro
 label`: per step up to the required autonomy, battery power after UPS efficiency divided by the cells per string and
 the strings) and `report.md`; `conditions` hold the battery ID, chemistry, cells per block, blocks per string,
 strings, ambient and required autonomy. A step with unknown power is refused; labels are written without commas or quotes. battery-simulation refuses an
-export whose chemistry is not `lithium-ion`, whose conditions are not result conditions, or whose steps do not sum
-to the exported required autonomy, and takes the ambient from it when the project gives none (-40..80 °C).
+export whose chemistry is not `lithium-ion`, whose `conditions` is not an object, or whose steps do not sum
+to the exported required autonomy, ignores a condition that is not a result condition, and takes the ambient from it when the project gives none (-40..80 °C).
 
 ## Examples
 

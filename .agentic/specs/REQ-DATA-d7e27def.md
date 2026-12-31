@@ -8,8 +8,8 @@ motors, drives, PLC and I/O modules, accessories) as one JSON file per catalog i
 `industrial_catalog_import` (the ordinary approved file write). VERA reads them tolerantly: what it cannot use is set
 aside or defaulted and listed as a warning, and the rest of the catalog stays usable. The plugin `industrial-catalog`
 (ecosystem `electrical`) brings the selection skill; the tools `industrial_catalog` (read) and
-`industrial_catalog_import` (write) are offered only while that plugin is loaded (`electricalPluginTools`,
-REQ-SEC-4dfa2a5b); the import tool, like every write tool, not in read-only sessions.
+`industrial_catalog_import` (write) are offered only while that plugin's tool module is loaded with the
+electrical-model plugin it requires (REQ-SEC-4dfa2a5b); the import tool, like every write tool, not in read-only sessions.
 
 Separations kept by the format:
 
@@ -26,8 +26,8 @@ Separations kept by the format:
 - Value versus unknown: `value: null` is unknown, never zero; an absent parameter is unknown.
 
 The catalog quantity shape is the electrical model's quantity (REQ-DATA-06c0bd54): `{value, unit, basis,
-conditions?, source, note?}`, units from the one unit table (`core/src/electrical/units.ts`). Texts (conditions,
-attributes, categories, kinds, order codes as a fallback) compare by one normaliser (`core/src/electrical/text.ts`):
+conditions?, source, note?}`, units from the one unit table (`05_Software/plugins/electrical-model/src/units.ts`). Texts (conditions,
+attributes, categories, kinds, order codes as a fallback) compare by one normaliser (`05_Software/plugins/electrical-model/src/text.ts`):
 case, spacing, dash variants, `-`, `_` and `.` are ignored ("AC-3" = "AC3", "3P" = "3 P").
 
 ## Data / interface
@@ -237,7 +237,8 @@ Per category, the parameters an engine reads (`categoryParameters`; units from `
 breaker, fuse-link, overload-relay, softstarter, variable-speed-drive, residual-current-device, capacitor,
 detuned-reactor, capacitor-contactor, surge-protective-device (`protectionLevel`, `maxContinuousVoltage`,
 `nominalDischargeCurrent`, `maxDischargeCurrent`), terminal (`conductorCrossSectionMin/Max`), enclosure
-(`heatDissipation`), plc-io-module (`channels`, `inputVoltage`), luminaire, battery (`nominalVoltage`, `ratedCapacity` in Ah,
+(`heatDissipation`), plc-cpu (`programMemory`, `maxModules`, `supplyVoltage`, `supplyCurrent`), plc-io-module (`channels`,
+`supplyCurrent`), plc-power-supply (`outputVoltage`, `outputCurrent`), luminaire, battery (`nominalVoltage`, `ratedCapacity` in Ah,
 `dischargePower` per block with conditions `duration`, `endVoltagePerCell` and `temperature`, `maxDischargeCurrent`:
 battery-ups-sizing). The skill file `catalog-format.md` lists
 them with units.
@@ -270,8 +271,7 @@ The result: `{path, sha256, bytes, catalog: {id, version}, items, families, note
 
 ### Starter catalog
 
-`plugins/industrial-catalog/skills/industrial-selection/starter-catalog.md` (a Markdown file, so the plugin stays
-skills and documentation only and installs without a review), catalog `cat-vera-starter` in its JSON block: the items of the test fixtures
+`plugins/industrial-catalog/skills/industrial-selection/starter-catalog.md` (a Markdown file), catalog `cat-vera-starter` in its JSON block: the items of the test fixtures
 (industrial-catalog, protection-coordination, motor-drives, power-quality-pfc) with only the parameters cited from
 public manufacturer product pages (se.com `/product/`, eaton.com `skuPage`), their sources and licence terms;
 guide-wiki and FAQ citations and distributor entries are left out, except the class 10A tripping band of LRD21

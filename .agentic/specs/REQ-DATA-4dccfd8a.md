@@ -171,11 +171,11 @@ far; such a manifest's verdict is `fail` when it lists an active finding, otherw
 itself after its folder exists ends it with state `error`, verdict `not-evaluated`, the message under `error` and exit 3.
 A unit whose engine output cannot be used is `failed` with reason `engine-output`; the run goes on.
 
-States: `completed` (every in-scope unit analysed), `incomplete` (3.2), `interrupted`, `error` (the engine could not
-start or the run could not be written). Verdicts: `fail` when an active finding exists; otherwise `pass` when
+States: `completed` (every in-scope unit analysed), `incomplete` (3.2), `interrupted`, `error` (the run failed
+after its folder existed; an engine that is missing or does not start is refused as `engine-missing` before that). Verdicts: `fail` when an active finding exists; otherwise `pass` when
 `completed` with at least one analysed unit, `unknown` when `incomplete` or `interrupted`, `not-evaluated` when no unit
 was analysed. Exit codes: 0 pass, 1 fail of a completed run, 2 refused before anything was written, 3 any state other
-than completed.
+than completed, or a completed run with the verdict `not-evaluated`.
 
 With `--baseline` every finding is `new` or `existing`; `fixed` lists baseline findings that are absent while every
 unit that saw them was analysed in this run and their check is still enabled; any other absent finding is not fixed.

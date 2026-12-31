@@ -24,12 +24,12 @@ Common: `--results-dir` (default `vision-results`), `--run-id`. Exit codes: 0 co
 validate-io fail, 2 refused, 3 incomplete, 4 error (with result.json when the run folder exists). A refusal prints
 `{format: 1, kind: "inference-refusal", status: "refused", problems}` and writes nothing; codes `request`,
 `model-invalid`, `custom-op`, `model-unsupported`, `spec-invalid`, `io-mismatch`, `input-too-large`, `batch-fixed`,
-`examples-invalid`, `dataset-invalid`. Run problems: `time-limit`, `no-runs`, `output-mismatch`, `invalid-output`,
+`examples-invalid`, `dataset-invalid`, `image-size-mixed`. Run problems: `time-limit`, `no-runs`, `output-mismatch`, `invalid-output`,
 `io-mismatch` (an output row of the wrong length at run time, status error).
 
 ## 2 Model checks (every operation that loads a model)
 
-The model file is at most 512 MiB and is read with `onnx.load(load_external_data=False)`. Refused `model-invalid`:
+The model file is at most 512 MiB and is read whole and parsed with `onnx.load_model_from_string`, which loads no external data. Refused `model-invalid`:
 not an ONNX model, external tensor data (a model naming other files), or a node of a domain other than `""`/`ai.onnx`,
 `ai.onnx.ml` and `com.microsoft` (`custom-op`, naming the operators). ONNX Runtime must then open it on the CPU
 provider (`model-unsupported` with its message otherwise). The session's providers are recorded.
@@ -56,14 +56,14 @@ provider (`model-unsupported` with its message otherwise). The session's provide
 - Verdict: `unknown` with reason `invalid-output` (no class or confidence) when an output value is not finite,
   `unknown` with reason `low-confidence` below `decision.minConfidence` (default 0), else `pass` when the class is in
   `decision.pass`, else `fail`. An output row whose length differs from the labels ends the run as an error. Labels
-  unique, `pass` a non-empty list of them. The spec, its parts and each example may carry a free `note`.
+  unique, `pass` a non-empty list of them. The spec and each example may carry a free `note`.
 
 ## 4 Results
 
 Run folders `<results-dir>/<run-id>/` with `result.json` (format 1, kind `inference-result`, `operation`, `runId`,
 `status`, `verdict`, `tool` with onnxruntime/onnx/numpy/OpenCV versions, `host {platform, python, cpu, logicalCores}`,
 `started`, `ended`, `problems`, `notes`, `inputs` with paths and SHA-256 of model, spec, examples or dataset,
-`methodSha256` (SHA-256 of the model's and the spec's hashes) on runs of a model with a spec and, on infer-dataset,
+`methodSha256` (SHA-256 of the model's and the spec's hashes) on infer-dataset, benchmark and quantize and, on infer-dataset,
 `methodKind: model`, `artifacts`) and `report.md`.
 
 - `validate-io`: examples file `{format: 1, kind: "model-examples", examples: [{file, output: [numbers], tolerance?}]}`

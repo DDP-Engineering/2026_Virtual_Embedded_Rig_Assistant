@@ -59,7 +59,7 @@ when the committed page no longer matches the manifests.
 
 - Catalog (shared `plugin-catalog.ts`): `catalogIndexSchema` (index.json format 1 `{format, plugins, packs}`),
   `catalogEntrySchema`, `catalogPackSchema`, `catalogPacksSchema` (packs.yaml), `catalogMaintainersSchema`
-  (catalog.yaml `{format, official, reviewed}`), `CATALOG_LIMITS`, `DANGEROUS_TOKENS`, `dangerousToken(match)`,
+  (catalog.yaml `{format, official, metadata, reviewed}`), `CATALOG_LIMITS`, `DANGEROUS_TOKENS`, `dangerousToken(match)`,
   `compareVersions(a, b)` (semantic version precedence), `catalogUrl(value)` (normalised folder URL or undefined),
   `catalogUrlSchema`, `pluginCatalogViewSchema`, `pluginCatalogReviewSchema`, `CATALOG_CHANNELS`,
   `catalogChannelSchema`, `catalogChannelIndex(channel)`; `ruleNamesProgram(match, program)` in `program-rules.ts`;
@@ -67,13 +67,13 @@ when the committed page no longer matches the manifests.
 - Catalog (core): `checkCatalogSource(folder)` -> `CatalogIssue[] {where, code, detail}`;
   `buildCatalogRelease(folder, out)` -> `{issues, index?}`; `catalogChannel(index, channel)`;
   `generateCatalogKeys(privatePath, publicPath)` (no overwrite); `signCatalogRelease(folder, privatePem, publicPem?)`
-  -> signed index names; `readCatalogSource(folder)` -> `{issues, packages, official}`;
+  -> signed index names; `readCatalogSource(folder)` -> `{issues, packages, official, packs}`;
   `new PluginCatalog({store, root, location, channel?, publicKey?, bundled?, fetch,
   now?, uuid?})` with `view({refresh?, signal?})`, `review(id, signal?)`, `install(id, sha256)`; store
   `readPluginPackage(path)` and `install(path, sha256?, origin?: {tier, url})` (source kind `catalog`).
 - IPC: `plugins.catalog {refresh}` -> view `{source: remote|bundled|none, url?, problem?: unreachable|invalid|unsigned|untrusted,
   checkedAt?, plugins (entries + installed? + update), packs}`; `plugins.catalogReview {id}` -> `{review, id, version,
-  tier, required}`; `plugins.catalogInstall {id, sha256}` -> installed summary; app event `plugins.catalog`. The
+  tier, source, required, changes?}`; `plugins.catalogInstall {id, sha256}` -> installed summary; app event `plugins.catalog`. The
   browser mock serves an ESP32 pack and a community plugin.
 
 ## Invariants
@@ -82,7 +82,8 @@ when the committed page no longer matches the manifests.
   (folder name = id, so ids are unique); every program needs a rule whose first pattern token names it; a `safe` or
   `device-read` rule or an exact help invocation classified safe that contains a dangerous token as a
   case-insensitive substring is an issue unless `catalog.yaml` lists the exact `{plugin, match}` under
-  `reviewed`. Packs, `requires` and `official` name existing plugins. Reviewed marks name existing rules
+  `reviewed`. Packs, `requires` and `official` name existing plugins, no plugin requires itself through others, and only an
+  official plugin declares a tool module. Reviewed marks name existing rules
   or applicable exact help forms. The build writes nothing with any issue or a non-empty output folder; zips are
   deterministic (sorted entries under `<id>/`, dated 1980-01-01).
 - Catalog URL: https, or http on localhost/127.0.0.1/[::1], no credentials, query or fragment; an invalid setting
@@ -104,9 +105,9 @@ when the committed page no longer matches the manifests.
   URL form saves only after the settings have loaded: its patch replaces the whole `plugins` object (index, proxy).
 - `npm run prepare:plugins` builds a private CLI bundle in `node_modules/.cache` and never rewrites `src/apps/cli/dist`.
 - A catalog review always verifies the bytes. First installs need user confirmation except for supported, verified
-  official packages containing only skills and Markdown documentation with no programs, rules, required plugins or
-  settings (REQ-FUNC-9a7cd113). Updates need confirmation if the installed plugin has an issue or its `programs` or
-  `rules` (canonical JSON) change. The review result carries the package origin and changed definitions for
+  official packages containing only skills and Markdown documentation with no programs, rules, agent tools, required
+  plugins or settings (REQ-FUNC-9a7cd113). Updates need confirmation if the installed plugin has an issue, its `programs` or
+  `rules` (canonical JSON) change, or the installed or the new manifest declares agent tools. The review result carries the package origin and changed definitions for
   comparison. It aligns unchanged rules and identifies the positions of rule moves, additions, edits and removals.
 - Catalog checks run at start and every resolved interval (default 24 h) only while a catalog location is set and
   the update mode is not Off; a changed interval restarts the wait without a check (REQ-FUNC-ce542246);

@@ -6,7 +6,7 @@ title = "Open a run log from the Runs tab"
 
 status = "active"
 
-requirement = "When the user opens a run's log in the Runs tab, the desktop app shall show the log text in a dialog that refreshes while the run is running and closes on Close or Escape."
+requirement = "When the user opens a run's log in the Runs tab, the desktop app shall show the log of a running run in a dialog that refreshes while the run is running and closes on Close or Escape, and the log of a finished run in a document tab."
 
 verification = "Component test and native e2e: opening the log of a running echo serve run shows boot and then READY; Close returns focus to the Open log button; the native run reads the real log."
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-03
-updated = 2026-11-03
+updated = 2026-12-31

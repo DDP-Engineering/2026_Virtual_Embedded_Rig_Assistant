@@ -6,8 +6,8 @@ Select for `scpi-instruments` (program `scpi`, a PEP 723 PyVISA script that acts
 `lab/resources.json` only through validated profiles, with the platform's resource leases and supervised cleanup;
 skills bench-instruments and instrument-profiles); `lab-validation` (program `lab-validate`, a standard-library PEP
 723 script that compares captures, CSV/sigrok exports and SPICE run folders with requirements offline; skills
-validation-planning and difference-explanation); `hil-testing` (program `hil` whose `check` and `run` VERA core
-compiles and executes as hardware-in-the-loop plans over the other plugins, plus a standard-library report helper;
+validation-planning and difference-explanation); `hil-testing` (program `hil` whose `check` and `run` the plugin's own
+module compiles and executes as hardware-in-the-loop plans over the other plugins, plus a standard-library report helper;
 skill hil-planning); `power-profiler` (programs `power-profile` for Joulescope JS220 captures on pyjoulescope_driver
 2.5.5 and `power-analyze` for offline energy, charge, events, A/B and battery analysis; skills power-measurement and
 energy-analysis); and `sigrok` (logic, analog and instrument work with five skills).
@@ -29,9 +29,9 @@ coverage; it imports real scpi-instruments capture folders written by the scpi h
 workspace.py is a byte-identical copy of the electronics plugins' (ngspice.test.ts checks every copy). New metrics and
 importers are registrations in metrics.py and importers.py, never a second engine.
 
-For hil-testing, start at plugins/hil-testing/plugin.yaml (program `hil` with `plan: hil`), the core HIL module
-(src/libraries/core/src/plugins/hil/: adapters.ts registry, compile.ts, executor.ts, run.ts) and scripts/hil_report/cli.py
-(the report renderer) with spec .agentic/specs/REQ-DATA-5f714098.md; core hil/hil.test.ts (scripted process host) and
+For hil-testing, start at plugins/hil-testing/plugin.yaml (program `hil` with `plan: hil`), the plugin's HIL module
+(plugins/hil-testing/src/: hil-plan.ts schema, adapters.ts registry, compile.ts, executor.ts, run.ts) and scripts/hil_report/cli.py
+(the report renderer) with spec .agentic/specs/REQ-DATA-5f714098.md; plugins/hil-testing/src/hil.test.ts (scripted process host) and
 tests/plugins/hil-testing.test.ts (real runner and real serial-monitor, scpi, lab-validate and hil helpers on
 their fakes, probe-rs replay stand-in) own its coverage. New step kinds are adapter registrations, never a second
 executor.
@@ -55,7 +55,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `scpi-instruments` 0.2.0, ecosystem `lab` (pack Embedded lab, group Bench instruments (SCPI), default on; activity
+- `scpi-instruments` 0.2.1, ecosystem `lab` (pack Embedded lab, group Bench instruments (SCPI), default on; activity
   `measurement`), Windows x64/Linux x64. Program `scpi` = `scripts/scpi_tool.py` (PEP 723: PyVISA 1.16.2, pyvisa-py 0.8.1,
   pyserial 3.5, pyusb 1.3.1), env `SCPI_REGISTRY=${workbench}/lab/resources.json`, `resources {option: --instrument,
   kinds: [visa], grace: 10, cleanup: [close], cleanupTimeout: 60}`, timeout 120 s. Operations (first argument only, any
@@ -82,7 +82,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   1.16.2 + pyvisa-py 0.8.1 through the provisioner, TCPIP SOCKET to local simulated servers); no real
   instrument or native Ubuntu run yet.
 
-- `lab-validation` 0.2.0, ecosystem `lab` (pack Embedded lab, group Measurement validation, default on; activity
+- `lab-validation` 0.3.2, ecosystem `lab` (pack Embedded lab, group Measurement validation, default on; activity
   `measurement`), Windows x64/Linux x64. Program `lab-validate` = `scripts/lab_validate.py` (PEP 723, standard library,
   Python >= 3.11), timeout 600 s; every operation is `safe`: `inspect --path|--request` (prints, writes nothing),
   `normalize`, `measure`, `align`, `compare --request FILE`, `report --run DIR (1-20)`. A format 1 request (at most
@@ -91,9 +91,10 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   checked against its artifact SHA-256, clipping from the required raw-<CH>.bin codes equal to the preamble's clip
   limits, captured conditions and identity; a decode folder is refused with its capture folder named), `csv` (declared time column or sample rate, channel columns with units, clip limits,
   `uniform`), `sigrok-csv` (`;` comments, `; Samplerate:`), `spice` (ngspice-tool/ltspice-tool transient folders,
-  series.csv hash-checked, v(...) V, i(...) A; other analyses refused `domain`) - and signals with explicit sign, scale
+  series.csv hash-checked, v(...) V, i(...) A; other analyses refused `domain`), `power-capture` (a power-profiler capture or import folder,
+  samples.csv hash-checked, current A, voltage V, power W, gpi<n>) - and signals with explicit sign, scale
   and ordered preprocessing (linear resample, moving average; never inside a gap). Metrics registry: min, max, mean,
-  rms (trapezoid), peak-to-peak, ripple, frequency, duty-cycle, rise-time, fall-time, overshoot, settling-time (bound
+  rms (trapezoid), integral (C or J, unknown over a gap), peak-to-peak, ripple, frequency, duty-cycle, rise-time, fall-time, overshoot, settling-time (bound
   when unsettled), delay (same source only, else `clock`). Comparisons align by none/offset/marker (same source per
   side)/cross-correlation within maxLag (N x (2K+1) <= 1e7, the reference evaluated only where a lag needs it) and
   report max-abs, rms, mean, lag and correlation; `reference-short` limits the differences, not the lag.
@@ -109,8 +110,8 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   real capture of a real circuit and no native Ubuntu run yet.
 - `hil-testing` 0.2.6, ecosystem `lab` (pack Embedded lab, group Hardware-in-the-loop tests, default on; activities
   `measurement`, `debug`, `flash`), Windows x64/Linux x64. Program `hil` = `scripts/hil_tool.py` (PEP 723, standard
-  library) with `plan: hil`: `hil check <plan>` (safe, compiled by core, nothing started) and `hil run <plan>` (rule
-  device-read, raised to the plan's highest operation risk and the firmware effect; one approval; core executes) never
+  library) with `plan: hil`: `hil check <plan>` (safe, compiled by the plugin's module, nothing started) and `hil run <plan>` (rule
+  device-read, raised to the plan's highest operation risk and the firmware effect; one approval; the plugin's module executes) never
   start the helper; `hil report --run DIR` (safe) writes report.html, report.md and junit.xml once into a finished run
   folder (exit 0, or 2 refused); a failed or errored step gets a reason (`why`: the attempt's problem, "no line
   matched <until> within <duration> s" for a serial exit 4, timeout or exit code, and up to 3 lines from its log) in
@@ -120,7 +121,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   esptool.identify|flash|verify, serial.capture|send, micropython.run (micropython-tool run-file of a workbench
   script with `port`, `identity`, `script`, optional `timeout`; exit 1 fail, 2 blocked, 3 incomplete when the JSON
   status says so, else error), scpi.identify|status|read|capture|configure|output|close,
-  lab-validate.compare, await. Results in `embedded-lab-results/<run-id>/` (plan.json, result.json kind
+  power.identify|capture (power-profile), lab-validate.compare, await. Results in `embedded-lab-results/<run-id>/` (plan.json, result.json kind
   `hil-test-result`, events.jsonl, steps/). Evidence: Windows 11 offline and with real helper processes;
   no real board, probe or native Ubuntu run yet.
 
@@ -169,7 +170,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   Segmentation trusts only the meter's clock (GPI markers, timestamps on the capture's own clock, the current itself);
   verdicts are lab-validate's.
 
-- The lab-validation 0.3.0 HIL source reader accepts captured host scope/exclusions through input_paths.py; model request fields/options cannot choose it. Standalone calls retain confined input reads, and generated requests/results stay workbench-owned. Real-helper proof is tests/integration/hil-bypass.test.ts.
+- The lab-validation HIL source reader accepts captured host scope/exclusions through input_paths.py; model request fields/options cannot choose it. Standalone calls retain confined input reads, and generated requests/results stay workbench-owned. Real-helper proof is tests/integration/hil-bypass.test.ts.
 
 - Sigrok rules use the `sigrok-cli` option syntax to distinguish flags and values and
   classify output settings regardless of argument order. The CLI applies `--config`

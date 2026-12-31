@@ -67,7 +67,7 @@ Limits: 1000 sources, 5000 objects, 20000 relations; the file at most 8 MiB.
 
 ### Units
 
-One table (`core/src/electrical/units.ts`), spelled like electronics-calc (`Ω` is U+03A9, `°C`,
+One table (`05_Software/plugins/electrical-model/src/units.ts`), spelled like electronics-calc (`Ω` is U+03A9, `°C`,
 `µ` U+00B5). No aliases in a stored model: one spelling per unit, and a model file is read strictly.
 `electrical_model_change` stores a unit written another way that the table knows (`degC`, `mm2`, `kVAr`,
 `Celsius`, `kgm2`, `N·m`, `1/min`) in the table's spelling before it validates the model.
@@ -81,7 +81,7 @@ One table (`core/src/electrical/units.ts`), spelled like electronics-calc (`Ω` 
 | reactive-power | var, kvar, Mvar |
 | energy | J, Wh, kWh, MWh |
 | charge | Ah, mAh |
-| frequency | Hz |
+| frequency | Hz, kHz |
 | resistance | Ω, mΩ, kΩ |
 | capacitance | F, mF, µF |
 | inductance | H, mH, µH |
@@ -99,15 +99,19 @@ One table (`core/src/electrical/units.ts`), spelled like electronics-calc (`Ω` 
 | power-density | W/m² |
 | luminance | cd/m² |
 | energy-density | kWh/m² |
+| let-through-energy | A²s, kA²s |
+| inertia | kg·m² |
+| rate | 1/h |
+| memory | B, kB, MB |
 
-Known properties and their dimension: ratedVoltage, voltage: voltage; ratedCurrent, current,
+Known properties and their dimension are those of `knownProperties` in `units.ts`, among them: ratedVoltage, voltage: voltage; ratedCurrent, current,
 startingCurrent, shortCircuitCurrent, breakingCapacity: current; ratedPower, power: power;
 apparentPower: apparent-power; reactivePower: reactive-power; powerFactor, efficiency,
 startingCurrentRatio, voltageDrop, phases, poles, demandFactor: ratio; frequency: frequency; speed:
 speed; torque: torque; length: length; crossSection: area; ambientTemperature: temperature;
 luminousFlux: luminous-flux; illuminance: illuminance; luminousEfficacy: luminous-efficacy;
 resistance, impedance: resistance; capacitance: capacitance; inductance: inductance; startTime: time.
-Any other property name accepts any unit of the table.
+A property name outside `knownProperties` accepts any unit of the table.
 
 ### Relations
 

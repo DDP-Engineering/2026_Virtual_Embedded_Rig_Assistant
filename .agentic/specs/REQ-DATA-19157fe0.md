@@ -53,7 +53,7 @@ Compiler flags: `-g -O1 -fno-omit-frame-pointer -fsanitize=<sanitizers> -fno-san
 
 `build.json` (`kind: vera-fuzz-build`, format 1): `compiler {path, version, sha256}`, `platform`, `sanitizers`,
 `verifiedSanitizers` (`address`, `address,undefined`), `flags[]`, `harness {file, sha256}`, `sources [{file, sha256}]`,
-`includeDirs`, `defines`, `target {file, sha256}`, `state` (`completed` or `error` with the compiler output tail).
+`includeDirs`, `defines`, `target {file, sha256}`, `state` (`interrupted` while the compiler runs, then `completed` or `error` with the compiler output tail).
 Exit 0 completed, 2 refused, 3 error. A later `run`, `reproduce` or `minimize` re-hashes the harness, the sources and the target, and the compiler VERA resolves
 now, and refuses `build-stale` (exit 2) when one differs; headers and include folders are not hashed (build again after
 changing them). `build.json` must name this build's own `target` or `target.exe` in its folder, otherwise it is refused
@@ -66,7 +66,7 @@ into `<run>/corpus/`; the user's folder is never written. `--max-corpus-mb` (1-6
 bytes and the target's output is bounded to 256 MiB; either stops the run with state `limit`.
 The target runs as `[target, <run>/corpus, -max_total_time=<s>, -timeout=<input-timeout>, -rss_limit_mb=<rss>,
 -malloc_limit_mb=<rss>, -max_len=<n>, -artifact_prefix=<run>/artifacts/, -print_final_stats=1, -dict=<copy>]` with the
-run folder as working directory and a wall deadline of seconds + 60. The helper counts corpus files every second and
+run folder as working directory and a wall deadline of seconds + 60. The helper counts corpus files every half second and
 stops the target (process tree) above `--max-corpus-files` (state `limit`). `fuzz.json` is written with state
 `interrupted` before the target starts and replaced at the end. A target that exits non-zero without a sanitizer or
 libFuzzer report (a missing runtime, a bad start) and any failure after the folder exists end with state `error`, verdict
@@ -86,7 +86,8 @@ Exit 1 with a finding, 0 completed without one, 3 limit, interrupted or error.
 ## 6 reproduce and minimize
 
 `reproduce` writes `reproduce.json` (`kind: vera-fuzz-reproduction`): the input's SHA-256, the finding or `none`, exit 1
-or 0. `minimize` runs `[target, -minimize_crash=1, -max_total_time=<s>, -exact_artifact_path=<run>/minimized, input]`,
+or 0. `minimize` runs `[target, -minimize_crash=1, -max_total_time=<s>, -timeout=<input-timeout>,
+-rss_limit_mb=<rss>, -exact_artifact_path=<run>/minimized, input]`,
 then reproduces `minimized`; `minimize.json` holds both inputs' sizes and hashes, the finding of each, and
 `preserved` (same type and the same top project frame function and file; the line may move as the input shrinks). An
 input that reproduces no finding cannot be minimized (state `error`). Exit 0 preserved, 1 not preserved, 3 error.

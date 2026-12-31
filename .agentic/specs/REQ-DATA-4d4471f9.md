@@ -32,7 +32,7 @@ YAML with unique keys and no aliases; every object is strict (an unknown key is 
 | `install.pip` | requirement string, 1–256 characters after trimming, starting with a letter or digit |
 | `install.script` | plugin-relative `.py` path that exists in the package |
 | `install.download` | map of platform → `{url: https URL ≤ 2048 characters, sha256: 64 hex, path?: relative path, prefix?: args, bytes?: integer ≥ 1 (the file's size; a longer transfer is a hash mismatch)}`, at least one platform; a URL whose path ends in `.zip`, `.tar.gz`, `.tgz` or `.tar.xz` (any case) needs `path`; a `.7z` URL is accepted for `windows-x64` only (extracted by Windows' bsdtar) and needs `path`; any other URL without `path` needs a last path segment that is a valid relative path |
-| `install.find` | `{windows?: globs, linux?: globs}` with at least one list of 1–64 entries of 1–1024 characters without control characters; each entry is `%PATH%`, `$PATH`, or an absolute local path (`/x`, not `//x`; `X:/` or `X:\`), possibly starting with `~`, `%NAME%`, `$NAME` or `${NAME}`; `*` may appear in at most two `/`- or `\`-separated segments and `**` never; optional `hint` 1–1024 characters |
+| `install.find` | `{windows?: globs, linux?: globs}` with at least one list of 1–64 entries of 1–1024 characters without control characters; each entry is `%PATH%` (windows), `$PATH` (linux), or an absolute local path (`/x`, not `//x`; `X:/` or `X:\`), possibly starting with `~`, `%NAME%` (windows only), `$NAME` or `${NAME}` (linux only); `*` may appear in at most two `/`- or `\`-separated segments and `**` never; optional `hint` 1–1024 characters |
 | `programs.*.version` | `{args: args, match: regex, range?}`; the JavaScript regex, 1–512 characters, compiles and has exactly one capture group; `range` is 1–128 characters of comma-separated comparators `>=`, `>`, `<=`, `<`, `==`, `!=` each followed by dotted decimal numbers (`>=5,<6`), spaces allowed around commas |
 | `programs.*.launcher` | optional non-empty args; only with find without download fallback, whose search locates launcher[0] |
 | `programs.*.launcherMode` | argv or string, required iff launcher is present; string uses the verified Bash/PowerShell command transport |
@@ -44,14 +44,17 @@ YAML with unique keys and no aliases; every object is strict (an unknown key is 
 | `programs.*.uses` | optional, 1–8 unique program names of the same plugin; their resolved paths reach the run as `VERA_PROGRAM_<NAME>` |
 | `programs.*.gui` | optional, only `true`: the program opens windows; a declaration only, since every run receives the user's environment, display variables included (REQ-SEC-f5c114de) |
 | `programs.*.file` | optional, only `true`, with a download-only install: never run; the version is `version.match` applied to the downloaded file's name; run_program refuses it (REQ-PLAT-e093fdbd) |
-| `programs.*.plan` | optional, only `hil`: core compiles and runs the program's `check` and `run` operations (spec REQ-DATA-5f714098) |
+| `programs.*.plan` | optional, only `hil`: the plugin's verified tool module compiles and runs the program's `check` and `run` operations (spec REQ-DATA-5f714098) |
+| `programs.*.optional` | optional, only `true`: a missing program does not make the plugin unready, and a program that `uses` it runs without it |
+| `programs.*.deviceOptions` | optional, 1–16 unique options `^--[a-z][a-z0-9-]{0,63}$` whose values are paths on the connected device and are never bound as files |
 | `programs.*.resources` | optional `{option: ^--[a-z][a-z0-9-]{0,31}$, kinds: 1–8 unique lab resource kinds, grace: 1–60, cleanup: 1–8 args without placeholders, cleanupTimeout: 1–300}` (spec REQ-DATA-f2cbfc23 §3) |
-| `programs.*.credentials` | optional `{option: ^--[a-z][a-z0-9-]{0,31}$, scope: mqtt or wokwi}` (spec REQ-DATA-96d18686 §1) |
+| `programs.*.credentials` | optional `{option: ^--[a-z][a-z0-9-]{0,31}$, scope: mqtt, wokwi or codesys}` (spec REQ-DATA-96d18686 §1) |
 | `programs.*.sshAgent` | optional, only `true`: the program signs in through the system SSH agent; a declaration only, since every run receives the user's environment, SSH_AUTH_SOCK included (REQ-SEC-f5c114de) |
 | `rules` | optional, at most 512; `{match: 1–1024 characters without control characters, risk, note?: 1–512 characters, timeout?: 1–3600}` |
 | `rules[].risk` | `safe`, `device-read`, `device-write`, `irreversible`, `blocked` |
 | `docs` | optional, at most 64 entries of at most 2048 characters; an `https://` or `http://` URL, or a plugin-relative path that exists in the package |
 | `settings` | optional declared parameters, at most 32 (shared `plugin-settings.ts`, REQ-DATA-af8807e1) |
+| `tools` | optional `{module: dist/tools.mjs, names: at most 32 unique names ^[a-z][a-z0-9_]{0,63}$}`: the tool module of an official plugin; the file exists in the package |
 
 "args" is an array of at most 64 strings, each 1–4096 characters without NUL, CR or LF. Relative
 paths are at most 1024 characters, use `/`, have no empty, `.` or `..` segment, no control character or
@@ -66,12 +69,12 @@ segment. Rule pattern syntax is not interpreted here.
 |---|---|
 | `manifest` | `plugin.yaml` is missing, over 256 KiB, not a regular file or not UTF-8 |
 | `yaml` | YAML syntax error, duplicate key or alias; `line` is 1-based |
-| `field` | schema issue; `path` is the dotted field path (`programs.esptool.timeout`), `issue` the zod issue code, or `missing_file` for a `script` or `docs` path absent from the package |
+| `field` | schema issue; `path` is the dotted field path (`programs.esptool.timeout`), `issue` the zod issue code, or `missing_file` for a `script`, `docs` or `tools.module` path absent from the package |
 | `id` | the manifest id differs from the folder name |
 | `record` | `install.json` is missing or fails its schema, or its id differs from the folder name or its version from the manifest |
-| `changed` | the recomputed integrity hash differs from `install.json` ("changed since review"), or the installed folder holds a link or another non-regular entry |
+| `changed` | the recomputed integrity hash differs from `install.json` ("changed since review"), the installed folder holds a link or another non-regular entry, or a workbench-scoped package differs from the version the user trusted |
 | `unavailable` | the installed folder cannot be read within the limits |
-| `untrusted` | a workbench-scoped package (`.vera/plugins/<id>`) has no machine-local trust for its current hash (spec REQ-SEC-13ab0002) |
+| `untrusted` | a workbench-scoped package (`.vera/plugins/<id>`) was never trusted on this computer (spec REQ-SEC-13ab0002) |
 | `collision` | a workbench-scoped id equals a globally installed id; neither loads |
 
 ### install.json, format 1
@@ -91,8 +94,8 @@ the relative `/`-separated path compared by UTF-16 code units. Each file contrib
 
 ### Import limits
 
-At most 4096 files; `plugin.yaml` at most 256 KiB. The package size (file content and zip file) is not
-limited; a zip is read into memory, so the computer's memory bounds it. Directory entries in a zip are
+At most 4096 files; `plugin.yaml` at most 256 KiB. A zip may declare at most 128 MiB
+inflated per file and 512 MiB in total; the size of a folder and of the zip file itself is not limited. Directory entries in a zip are
 ignored, and a stored entry whose declared size differs from its stored size is refused. Two file or
 folder names that are equal after lowercasing, or a file and a folder of the same name, are a collision.
 Files of a folder are read through a handle that does not follow links and must be the entry first seen. A root `install.json` in a package is reserved. Symbolic links, junctions and other

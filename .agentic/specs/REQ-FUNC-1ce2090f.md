@@ -41,4 +41,4 @@ Sources: [DeepSeek models](https://api-docs.deepseek.com/api/list-models/),
 [Moonshot K3](https://platform.kimi.ai/docs/guide/kimi-k3-quickstart),
 [Kimi Code models](https://www.kimi.com/code/docs/en/kimi-code/models) and
 [Kimi Code Messages configuration](https://www.kimi.com/code/docs/en/third-party-tools/claude-code).
-The pinned pi-ai 1.1.0 metadata and adapter code supply compatibility details.
+The pinned pi-ai 1.10.0 metadata and adapter code supply compatibility details.

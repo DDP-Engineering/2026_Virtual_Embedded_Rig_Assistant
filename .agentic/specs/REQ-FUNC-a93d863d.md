@@ -1,8 +1,8 @@
 # Background ingest contract
 
 The workbench owns one chokidar watcher and one serialized ingest queue while it
-has writable storage. A root watcher sees new included directories and root
-.vera/.veraignore changes; permanent ignored segments and links are excluded. Each
+has writable storage. The watcher registers the literal prefixes of the include
+patterns, .vera/workbench.yaml, .vera/.veraignore and, with docs.gitignore on, the .gitignore files that apply; only root-wide patterns watch the root; permanent ignored segments and links are excluded. Each
 batch reconciles docs.include minus docs.exclude through confined discovery after
 a trailing debounce of the resolved Indexing pause (application setting, default 1000 ms, REQ-FUNC-2fba7b9c). Config saves request reconciliation. Reopen also
 reconciles stale persisted paths. Empty include means an empty selection.
@@ -15,8 +15,8 @@ Manual reindex is admitted by the lifecycle queue and awaits ingest completion
 outside that queue, allowing close/switch to abort its processor.
 
 Eligible ordinary files are hashed with SHA-256 using bounded asynchronous reads.
-An unchanged successful/pending/unsupported record is skipped. Failed records
-retry. Changed content invalidates derived rows before becoming pending. A file that changed in
+An unchanged indexed, needs_ocr or unsupported record is skipped. A pending record is processed
+when a processor is supplied; a failed record is tried once per opened workbench and on the retry of failed documents. Changed content invalidates derived rows before becoming pending. A file that changed in
 two attempts in a row stays pending until it was unchanged for 30 s (REQ-REL-f5bf9b57). PDF
 and office limit is docs.maxFileMB (100 MiB when unset, at most 500) and the Markdown, HTML and text limit
 is the resolved Maximum text file size (20 MiB by default, at most 64), inclusive (REQ-FUNC-133f57ee); later checks accept
@@ -39,8 +39,8 @@ response; it clears derived rows and documents in its queue, then rebuilds the c
 selection. failedOnly retries failed documents only, keeping unchanged successful rows. index.document has
 path and document (null for removal); index.progress has pending/done/failed safe
 integer batch counters. Observers cannot roll back storage. Deletion and content
-invalidation clear external-content FTS rows before chunks, embeddings associated
-with those chunks, then chunks; absent downstream tables are normal.
+invalidation delete the embeddings of the document's chunks, then the chunks, whose triggers remove the
+FTS rows, then the extraction, in one transaction.
 
 Validation uses real FS watcher and SQLite integration, size/error/hash cases,
 reindex/deletion with synthetic downstream tables, config/ignore/link boundaries,

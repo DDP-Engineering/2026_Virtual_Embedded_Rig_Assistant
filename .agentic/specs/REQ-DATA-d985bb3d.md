@@ -52,16 +52,17 @@ most 11000 characters; the full documents are in the run folder.
 - Origin (reported, never trusted for identity): `arduino-cli` when the file lies in a folder whose `result.json` has
   `operation` `compile` and lists the file in `binaries` with the same SHA-256 (with `fqbn` and the run id);
   `platformio` when the path contains `.pio/build/<env>/` (with `environment`); `esp-idf` when the file's folder or a
-  parent up to the project holds `project_description.json` (with `target` when present); else `unknown`.
-  `buildMatch` is `same-run` (both files in one arduino-tool result), `same-folder` (same folder) or `unverified`.
+  parent up to the working directory holds `project_description.json` (with `target` when present); else `unknown`.
+  `buildMatch` is `same-run` (both files in one arduino-tool result), `same-folder` (same folder), `same-file` (the firmware is the
+  ELF), `no-elf` or `unverified`.
 - `diagram.json` (default `<project>/diagram.json`): JSON object, `version` 1, `parts` a list of 1-512 objects with
   unique string `id` and string `type`, `connections` a list of `[from, to, ...]` with `from`/`to` of the form
-  `<part-id>:<pin>` naming a listed part or `$serialMonitor:<pin>`. Boards are parts whose type starts with
+  `<part-id>:<pin>` naming a listed part or a name starting with `$` such as `$serialMonitor`. Boards are parts whose type starts with
   `wokwi-arduino-`, `board-`, `wokwi-esp32`, `wokwi-pi-pico` or `wokwi-stm32`. prepare-job needs exactly one board.
 - Scenario (YAML, at most 256 KiB): mapping with string `name`, `version` 1, optional string `author` and 1-1000
   `steps`; each step a mapping with exactly one command key and an optional string `name`. Supported commands:
   `delay` (string matching the CLI's time syntax `<number><ns|us|ms|s>`), `wait-serial` (string, 1-1024 characters),
-  `write-serial` (string, 1-1024 characters), `set-control` (`part-id`, `control`, numeric `value`), `expect-pin`
+  `write-serial` (string of 1-1024 characters or list of 1-1024 bytes 0-255), `set-control` (`part-id`, `control`, numeric `value`), `expect-pin`
   (`part-id`, `pin`, `value` 0 or 1); the deprecated spellings `name` for `control`/`pin` are accepted. Every `part-id`
   must be a diagram part. Structural faults end `scenario-invalid`; a command of wokwi-cli 0.29.1 this tool does not
   support (`take-screenshot`, `expect-chip-output`, `touch`, `touch-press`, `touch-release`, `touch-move`) or any other
@@ -91,7 +92,7 @@ at their relative paths), `firmware.elf` when an ELF exists and the firmware is 
 and a generated `wokwi.toml` (`version = 1`, `firmware`, `elf`; nothing else). `<run>/job.json`:
 
 ```json
-{"format": 1, "kind": "wokwi-job", "tool": "wokwi-tool 1.0.0", "runId": "...", "createdAt": "...",
+{"format": 1, "kind": "wokwi-job", "tool": "wokwi-tool 0.3.1", "runId": "...", "createdAt": "...",
  "cli": {"version": "0.29.1", "sha": "0aa185144b92"}, "endpoint": "wss://wokwi.com/api/ws/beta",
  "account": "<ref>", "board": {"id": "uno", "type": "wokwi-arduino-uno"},
  "firmware": {"form": "hex", "origin": {...}, "buildMatch": "same-run"},
@@ -120,7 +121,7 @@ on this computer, where wokwi-cli evaluates them. `job.md` shows the same as a l
    arrives before wokwi-cli starts ends blocked `stopped` with nothing sent.
 2. Reads the stdin line `{"format":1,"scope":"wokwi","ref":"<ref>","password":"<token>"}` (64 KiB at most;
    `credential-missing` when absent or not that form, `credential-mismatch` when the ref differs).
-3. Creates the run folder and writes `result.json` with status `incomplete`, code `running`, then starts
+3. Creates the run folder and writes `result.json` with status `incomplete`, outcome `running`, then starts
    `wokwi-cli send --timeout <virtual> --timeout-exit-code 42 --serial-log-file <run>/serial.log --no-sdcard
    [--scenario scenario.yaml | --expect-text T] [--fail-text T] [--vcd-file <run>/trace.vcd]
    [--screenshot-part=ID --screenshot-time MS --screenshot-file <run>/screenshot.png]` (texts and the part as

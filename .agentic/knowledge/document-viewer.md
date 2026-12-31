@@ -42,7 +42,7 @@ progress travels through existing workbench events.
 - SessionService admits log line refs only for successful parse_log provenance and passes the analysed byte count and SHA256. The viewer reads such a log as parse_log did (guarded direct read up to 50 MiB, replacement decoding, UTF16 with a BOM, growth allowed) and checks the analysed prefix against that hash, independent of document indexing; a rewrite of the analysed part invalidates the citation. Ordinary file and indexed text refs retain binary and index checks, admit UTF16 with a BOM, and decode legacy bytes using file-tool Latin-1 or indexed Windows-1252. Large verified views bind revision and encoding to the byte source, including newline positions in UTF16 code units. Managed program logs can be opened through confined line citations.
 - Managed PDF downloads use downloads.list/open scoped IPC and a downloadId ViewerTarget; see [PDF downloads](pdf-downloads.md). Docs includes saved PDF history, and successful download tool cards open the existing viewer without indexing. Downloads open in a document tab of the chat area like every source, and uncited PDFs omit citation-only labels. Host publicWebDownload drops records that fail the download schema.
 - DisplayDocuments shows Files, Find, document list/search, text/viewer content and index document/guard
-  presentation verbatim; a label over 8192 characters crosses IPC as a `[REDACTED]` placeholder. Paths
+  presentation verbatim; a Git comparison, history or review label over 8192 characters crosses IPC as a `[REDACTED]` placeholder. Paths
   and refs cross as written; session image aliases and segments already shaped as an identity use deterministic AES-GCM identities,
   authenticated to workbench ID, canonical folder and original parent using a format-1 host-local key
   in userData/display-identities.json. Path identities end in a dot, outside valid host path syntax;
@@ -53,9 +53,9 @@ progress travels through existing workbench events.
   A closed/switching workbench invalidates pending replies, while stored tabs reopen after restart
   with the same key and owning folder. Text opens verify the exact original path/ref in main before
   echoing the per-attempt requestId; renderer verifies owner and request correlation and retains its
-  ordinary identity checks for responses without correlation. Restored file tabs begin with safe labels and fetch host metadata, including raw targets saved before
-  credential registration. Inactive file tabs reload metadata without loading file bytes, while inactive scopes refresh on
-  return. App changes reset all cached workbench Display query data; workbench events reset that
+  ordinary identity checks for responses without correlation. File tabs start with the path as written; one whose
+  path holds an identity segment starts as `[REDACTED]` and fetches its display path through docs.stat without loading file bytes,
+  also while inactive. App changes reset all cached workbench Display query data; workbench events reset that
   owner only. Properties reloads its current host presentation. Format-1 saved target/key bounds admit opaque
   expansion through 262144 characters. Run full-log tabs use runs.log and show the log verbatim.
   Download views retain their separate policy. PDF bytes remain exact. Entries whose path holds an identity segment cannot be
@@ -66,11 +66,11 @@ progress travels through existing workbench events.
   returns `open(target)`: the document key (`file:<path>` from path, textPath or the path of a
   page/heading/line ref; `artifact:<name>`; `download:<id>`; `ref:<raw>` for an unparsable ref)
   selects an existing tab and reloads it at the new place, or appends one (REQ-FUNC-89161a95,
-  REQ-UX-712804c9); every open calls the `reveal` prop so App shows the chat area
+  REQ-UX-712804c9); every open except the Help tab calls the `reveal` prop so App shows the chat area
   (REQ-UX-37821e01). Attempts come from one provider-wide counter, so a closed and reopened tab
-  never takes an older answer. A tab caches its content per attempt; a failed load keeps its error and Retry
+  never takes an older answer. A tab caches its content per attempt, except that a PDF tab that is not shown drops its content and loads it again when shown; a failed load keeps its error and Retry
   in that tab only (REQ-REL-6fc27952). `useDocumentTabs()` exposes select/close/retry, the kept
-  place (`{page}`, `{line, scroll?}` or `{scroll}`, held in a ref so scrolling never re-renders), the opener
+  place (`{page}`, `{line}`, `{scroll}` or `{offset}`, held in a ref so scrolling never re-renders), the opener
   and a one-shot focus request.
 - Git comparison targets use a distinct key per path and comparison. History uses a separate target keyed by path. They share tab operations and keep Chat mounted. The provider holds results for the enabled workbench activation and verifies workbench, lease, path and applicable comparison. A retired activation drops Git tabs, their results and opener references. The provider stores ordinary targets in the existing version-1 record and keeps Git targets transient. Opening, using or retiring a commit review tab does not write that record; a pending normal save while the patch is selected retains the most recent ordinary selection. PatchDocument presents source context and hunks through DiffViewer. GitHistoryView presents inert commit text and localized dates and bounded status notices.
 - Recorded session edit tabs open from Changes and use a transient sessionChange target with
@@ -86,8 +86,8 @@ progress travels through existing workbench events.
   TextViewer `line`/`onLine`, other bodies their scroll offset (REQ-UX-1f53a583). Opening moves
   focus into the panel unless the body focused its cited unit; Escape focuses the opener when shown,
   else the Chat tab. It selects Chat in single-pane mode and keeps the right document visible in split view.
-  In the panel Ctrl+F asks a PDF or text body for its
-  find field (or focuses an open one) and Ctrl+G asks a text body for its go-to-line field, by
+  In the panel Ctrl+F asks a PDF, text or Hex body for its
+  find field (or focuses an open one) and Ctrl+G asks a text body for its go-to-line field, a PDF for its go-to-page field and Hex for its offset field, by
   bumping `findRequest` / `gotoRequest` (REQ-UX-d64f086f, REQ-UX-58cf59b2).
 - The document panel shows its applicable Rendered/Text/Hex toolbar ([file viewing modes](document-viewer-file-modes.md)) and the document (or its load error with Retry), without a path line or file-action buttons for ordinary documents; the path is the tab's tooltip (REQ-UX-968b89b0). Patch documents show a source heading and comparison context. A tab menu action's error or notice
   shows in `[data-tab-notices]`, the row between the tab strip and the panels, also while Chat is
@@ -96,7 +96,7 @@ progress travels through existing workbench events.
 - Document tabs: HTML5 drag and drop moves a document tab before the tab it is
   dropped on in its pin group or to the end of that group via `[data-tab-strip-end]`; Chat is not draggable and refuses drops
   (REQ-UX-e0410483). The tab context menu (right click, Shift+F10, menu key; `TreeMenu`) offers
-  Close, Close others, Close to the right, Move left, Move right, Pin tab or Unpin tab, then the file actions of the [Files panel](document-viewer-docs-panel.md)
+  Close, Close others, Close to the right, Move left, Move right, Pin tab or Unpin tab, Show beside Chat, then the file actions of the [Files panel](document-viewer-docs-panel.md)
   (REQ-UX-67abf562); the provider's `move(key, before)` and `closeMany(keys, keep)` back it. One
   window keydown listener, idle while a `dialog[open]` exists or an IME composes, handles
   Ctrl+Tab / Ctrl+Shift+Tab and Ctrl+PageDown / Ctrl+PageUp (select with wrap, REQ-UX-fd131983),
@@ -142,14 +142,14 @@ progress travels through existing workbench events.
 - Document menu: right-click, Shift+F10 or the menu key in a document panel (not
   in its find or line field) opens a `TreeMenu` beside the panel (outside it, so the menu's Escape
   does not leave the tab). Items carry `keys` (`aria-keyshortcuts`, shown with Ctrl): text -> Copy,
-  Find, Go to line; PDF -> Copy, Find, Zoom in/out, Reset zoom; others -> Copy. Copy keeps the
+  Find, Go to line; PDF -> Copy, Find, Go to page, Zoom in/out, Reset zoom; Hex -> Find, Go to offset; images -> no menu; others -> Copy. Copy keeps the
   selection taken when the menu opened (only one inside the panel; disabled otherwise) and runs
-  the editing `copy` command on it, because every web permission (so `navigator.clipboard`) is
+  the editing `copy` command on it, because every web permission except microphone audio (so `navigator.clipboard`) is
   denied (REQ-UX-c514899c, REQ-FUNC-6d1fb02f). Find and Go to line bump the same requests as
   Ctrl+F/Ctrl+G; zoom sends a `ZoomRequest {step, id}` to PdfViewer (REQ-UX-160f9f68).
 - Saved tabs: `lib/document-tabs-store.ts` keeps one localStorage record per
   workbench folder and session, `vera.tabs.<workbenchId>.<sessionId>.<JSON folder>`, `{version: 1, active, tabs: [{target,
-  place?}]}` under a strict zod schema; a missing, unreadable or invalid record reads as none, and
+  place?, pinned?}]}` under a strict zod schema; a missing, unreadable or invalid record reads as none, and
   storage errors never throw (REQ-DATA-3b6664f9, REQ-REL-f19a4bc2). The provider restores a
   session the first time it is shown in a run: it checks downloads (`downloads.list`), artifacts
   (`artifacts.list`) and files (`docs.stat`, only NOT_FOUND drops a tab; other failures keep the
@@ -172,14 +172,14 @@ progress travels through existing workbench events.
   continuously and mounts only the lines near the view, bounding DOM cost for large sources.
 - Citation requests require completed valid assistant projection and successful
   preceding structured ref issuance in the same session. Client snippets are absent.
-- HTML executes as visible extracted text; Markdown uses inert links/images/raw
-  HTML skipping. Artifact content uses the same renderer body as ArtifactsTab.
+- HTML renders as visible extracted text. Markdown skips raw HTML, shows images as their alternative text
+  and opens workbench file links in the viewer and HTTP(S) links in the system browser. Artifact content uses the same renderer body as ArtifactsTab.
 - Main shows Docs rows/hits verbatim with their paths and bounds snippets, while retaining exact binary PDF bytes. Renderer has no Node/fs.
 - Worker/resources are pinned local build assets; protocol realpath confinement,
   same-origin connect/worker CSP and local font blobs retain offline operation.
   PDF page canvases draw at the display pixel density, lowered so a page never exceeds 16 million
   canvas pixels (a softer page at high zoom, never a blank one); parse/render errors offer retry.
-- Scoped source selections and disposed requests prevent late content replacing another view while Shell/Welcome drafts stay mounted; there is no modal viewer.
+- Scoped source selections and disposed requests prevent late content replacing another view while Shell and New Workbench drafts stay mounted; there is no modal viewer.
   Controls use rem/theme tokens and en/ro/de/fr; inner page scrolling contains overflow.
 
 ## Change map

@@ -14,7 +14,7 @@ workbench draft, and the user-only `plugins.promote` and `plugins.export`.
 `plugin_validate {path}` reads a confined workbench draft folder and returns schema errors plus warnings
 for unusable skill metadata, declared subcommand help, dangerous tokens in safe/device-read rules,
 programs without rules, and find without hint. The help warning asks the author to verify the exact parser exit.
-A package read from a draft folder leaves out `.git`, `__pycache__`, `.venv`, `.DS_Store` and `Thumbs.db` (`DRAFT_LEFT_OUT` in store.ts): they turn up while a plugin is written and are no part of it; `plugin_validate` lists them as `left-out` warnings. An installed plugin is read whole, so nothing placed in its folder escapes the integrity hash. Every validation error carries a `detail` sentence (`issueDetail`). The store keeps the reason of a refusal beside its coded error object (`pluginFailureDetail`, a WeakMap, so the strict VeraError shape is unchanged) and the authoring tools turn coded refusals into errors with a message and the code (`explained`), before and after the approval.
+A package read from a draft folder leaves out `.git`, `__pycache__`, `.ruff_cache`, `.pytest_cache`, `.mypy_cache`, `.venv`, `.DS_Store` and `Thumbs.db` (`DRAFT_LEFT_OUT` in store.ts): they turn up while a plugin is written and are no part of it; `plugin_validate` lists them as `left-out` warnings. An installed plugin is read whole, so nothing placed in its folder escapes the integrity hash. Every validation error carries a `detail` sentence (`issueDetail`). The store keeps the reason of a refusal beside its coded error object (`pluginFailureDetail`, a WeakMap, so the strict VeraError shape is unchanged) and the authoring tools turn coded refusals into errors with a message and the code (`explained`), before and after the approval.
 
 `plugin_install {path}` is a program-class prepared tool. Its inline review shows the complete manifest;
 ApprovalGate always waits for a user decision, including bypass, and refuses read-only. The exact
@@ -27,7 +27,7 @@ in effect. Provisioning remains a separate action.
 `plugins.promote {id,sha256}` is a user-only IPC action bound to a healthy trial's displayed hash;
 it atomically changes install.json tier to local. The Plugins button asks the user to confirm trust.
 `plugins.export {id,sha256}` verifies a healthy package and saves a zip through the native save picker,
-without install.json or runtime files; its size is not limited. Promotion and export invalidate/reload the relevant UI state.
+without install.json or runtime files; its size is not limited. Promotion reloads the plugin lists; export shows the saved path.
 The agent has no promotion, enablement or session-mode tools. Its file tools refuse workbench.yaml,
 managed application data and multiply linked write targets even in bypass. Trials retain the existing
 per-command override and irreversible typed confirmation in every writable mode. The official

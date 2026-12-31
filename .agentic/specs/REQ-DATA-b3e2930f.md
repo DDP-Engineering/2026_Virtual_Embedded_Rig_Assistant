@@ -47,12 +47,12 @@ power supply).
 ## 3 Lifecycle and stop
 
 Each instrument operation opens the declared resource with the profile's terminators and timeout, queries `*IDN?` and
-checks manufacturer, model, firmware pattern and the declared serial number (identify reports a mismatch; every other
-operation stops as `blocked`). It writes `state.json` (phases `start`, `identified`, `acting`, `cleaning`, `released`)
+checks manufacturer, model, firmware pattern and the declared serial number (on a mismatch every operation, `identify` included, stops as
+`blocked` with code `identity-mismatch`). It writes `state.json` (phases `start`, `identified`, `acting`, `cleaning`, `released`)
 when `VERA_RUN_CONTROL` is set, checks `<control>/stop` between commands and every 100 ms of a hold, and closes the
 session and resource manager on every path. `configure` and `output` are `blocked` while `VERA_RESOURCE_STATE` marks the
-alias `unknown`. `close` and the end of `output` report `physical: confirmed` only after a readback that all outputs of
-the profile are off.
+alias `unknown`. A power supply's `close` reports `physical: confirmed` only after all outputs of the profile read back
+off, the end of `output` after the channel it switched on reads back off.
 
 ## 4 Results
 
@@ -77,7 +77,8 @@ Problem codes: `truncated-transfer`, `visa-timeout`, `instrument-absent`, `drive
 last after a `configure` or `output` that sent a state-changing command with a profile not `verified` (check the
 readback and the instrument).
 
-Physical state: `close` and the end of `output` confirm a power supply by reading every output back off. A multimeter
+Physical state: `close` confirms a power supply by reading every output back off, the end of `output` by reading its
+own channel back off. A multimeter
 or oscilloscope has no output: their `close` reports `confirmed` meaning no output to energize - their settings are
 not restored or read back. The `output` hold keeps the output on for `--hold` seconds by the clock, measuring about
 once a second (at 0, 1, ... and at the end).

@@ -4,17 +4,17 @@
 
 Select for the list of tools the agent can call, a tool's class, which plugin provides a tool, and
 why a tool is or is not offered in a session. Start at
-`05_Software/src/libraries/shared/src/tools.ts` (`builtinToolNames`, `delegatedSessionToolNames`,
-`pluginToolProviders`) and `05_Software/src/libraries/core/src/tools/registry.ts`
+`05_Software/src/libraries/shared/src/tools.ts` (`builtinToolNames`, `delegatedSessionToolNames`), `05_Software/src/libraries/core/src/plugins/tool-modules.ts`
+(`loadPluginTools`) and `05_Software/src/libraries/core/src/tools/registry.ts`
 (`builtinDefinitions`, `ToolRegistry`); the per-session offering filter is in
-`core/src/sessions/service.ts` next to `registry.bind`. Focused tests: `shared/src/tools.test.ts` and
+`core/src/sessions/service.ts` next to `registry.bind`. Focused test:
 `core/src/tools/registry.test.ts`. A single tool's arguments, limits and errors belong to the owner
 page named in the catalog; the turn loop that runs the calls is [agent runtime](agent-runtime.md).
 
 ## Purpose and boundaries
 
-The catalog is `builtinToolNames` plus the six delegated-session tools and the seven Desktop browser
-tools; `ToolRegistry` refuses duplicate names. The registry validates strict zod arguments, runs the
+The default catalog is `builtinToolNames` plus the six delegated-session tools and the seven Desktop browser
+tools; a session adds the tools of its loaded plugins and, when the host has workbench memory, `memory_search` and `memory_save`; `ToolRegistry` refuses duplicate names. The registry validates strict zod arguments, runs the
 tool and returns JSON capped at the session's Tool result size. SessionService and the host decide
 which registered tools a session is offered; [file tools](file-tools.md) owns the registry
 mechanics and result capping.
@@ -44,11 +44,12 @@ source order, and `write` and `program` calls pass the approval gate.
 | `run_program` | program | core; hosts with a program host | [plugin program tools](plugins-program-tools.md) |
 | `program_output`, `program_stop` | read | core; hosts with a program host | [plugin program tools](plugins-program-tools.md) |
 | `terminal_read` | read | core; hosts with user terminals | [terminals](terminals.md) |
+| `memory_search`, `memory_save` | session | core; hosts with workbench memory, not in a review or a delegated child; `memory_save` not in Read-only | [sessions](sessions.md) |
 | `plugin_validate` | read | core; hosts with the plugin builder | [plugin builder](plugins-builder.md) |
 | `plugin_install` | program | core; hosts with the plugin builder | [plugin builder](plugins-builder.md) |
 | `apply_candidate` | write | `kicad-layout` or `freecad` plugin | [official PCB plugins](official-plugins-pcb.md), [mechanical](official-plugins-mechanical.md) |
-| `electrical_model` | read | `electrical` or `automation` ecosystem plugins | [electrical model](electrical-model.md) |
-| `electrical_model_change` | write | `electrical` or `automation` ecosystem plugins | [electrical model](electrical-model.md) |
+| `electrical_model` | read | `electrical-model` plugin | [electrical model](electrical-model.md) |
+| `electrical_model_change` | write | `electrical-model` plugin | [electrical model](electrical-model.md) |
 | `industrial_catalog` | read | `industrial-catalog` plugin | [electrical model](electrical-model.md) |
 | `industrial_catalog_import` | write | `industrial-catalog` plugin | [electrical model](electrical-model.md) |
 | `electrical_network`, `protection_coordination` | write | `electrical-network`, `protection-coordination` plugins | [network and protection](electrical-model-network-protection.md) |
@@ -60,9 +61,10 @@ source order, and `write` and `program` calls pass the approval gate.
 | `session_launch`, `session_send`, `session_configure`, `session_status`, `session_wait`, `session_stop` | session | core; owning parent sessions | [sessions](sessions.md) |
 | `browser_open`, `browser_snapshot`, `browser_follow`, `browser_scroll`, `browser_tabs`, `browser_switch`, `browser_close` | session | Desktop browser runtime | [browser runtime](browser-runtime.md) |
 
-`pluginToolProviders` maps each plugin-provided tool to its plugin id; `officialPluginToolNames`
-lists the tools of official plugins (`apply_candidate`, `parts_search` and the five `wireshark_*`
-tools). The workbench editor lists the same `builtinToolNames` catalog with enable checkboxes.
+Each plugin declares its tools in `plugin.yaml` (`tools.module`, `tools.names`) and exports them from that
+module; a plugin tool cannot take the name of a core, delegated-session, browser or memory tool. The workbench
+editor lists the `builtinToolNames` catalog with enable checkboxes, `view_image` only when the selected model
+accepts images; plugin tools have their checkboxes in the plugin capabilities.
 
 ## Invariants
 
@@ -74,10 +76,10 @@ tools). The workbench editor lists the same `builtinToolNames` catalog with enab
     enabled supplier;
   - the session is not Read-only for `write`-class tools and `run_command`;
   - the host composes the capability the tool needs (downloads, parts, help, terminals,
-    `applyCandidate`, plugin builder, program host, shell, interactive questions, artifacts);
-  - an electrical tool's plugin is loaded (`electricalToolOffered`); a Wireshark tool needs the
-    official capture plugin and a program host, and `wireshark_dumpcap*` is never offered to a
-    delegated child;
+    plugin builder, program host, shell, interactive questions, artifacts);
+  - for a plugin tool, the plugin is enabled, the plugins it `requires` are loaded and its package is
+    verified against the official catalog (`loadPluginTools`); `wireshark_dumpcap*` additionally needs the
+    official `wireshark-dumpcap` plugin and a program host;
   - a `requiresImages` tool (`view_image`) needs a model that accepts images;
   - a tool's live availability predicate (browser grants and opt-ins, `ask_user`, `artifact_list`)
     holds at dispatch and again at execution.
@@ -94,22 +96,17 @@ tools). The workbench editor lists the same `builtinToolNames` catalog with enab
 - `REQ-FUNC-72e17b0f` — zod tool definitions convert to provider schemas and validate arguments.
 - `REQ-FUNC-19936eec` — image tools are offered only to image-capable models.
 - The catalog, class and provider of every tool are as listed above (no req).
-- Retired 2026-12-21 with the `credential_get` tool: `REQ-FUNC-aa99a848`, `REQ-FUNC-a1e31edc`, `REQ-FUNC-0ef7d67c`,
-  `REQ-SEC-b1761fc4`, `REQ-SEC-47ea29c4`.
-- Retired 2026-12-20 with the stored logins: `REQ-DATA-097b3af5`, `REQ-FUNC-51d211a6`, `REQ-FUNC-4e161162`,
-  `REQ-SEC-0bd8f7f3`, `REQ-UX-4d0fa72e`, `REQ-FUNC-200209aa`, `REQ-FUNC-43ceaadc`, `REQ-FUNC-25534a7b`.
 
 ## Stored credentials
 
 No agent tool returns a stored credential. Plugin credentials (`mqtt`, `wokwi`, `codesys`) reach only the approved run
 of the plugin program that declares them, on stdin ([plugin configuration](plugins-configuration.md)).
-VERA has no stored logins: Settings > Logins, `/logins` and `VERA_LOGIN_*` were removed on 2026-12-20; `login:` entries
-saved before stay in the credential file unread. SSH, web interface and server logins come from the user in chat or
+VERA has no stored logins. SSH, web interface and server logins come from the user in chat or
 from files.
 
 ## Files
 
-- `05_Software/src/libraries/shared/src/tools.ts` — catalog names, delegated and plugin tool maps.
+- `05_Software/src/libraries/shared/src/tools.ts` — built-in and delegated-session tool names.
 - `05_Software/src/libraries/core/src/tools/registry.ts` — definitions, offering for delegated
   contexts, argument validation and result capping.
 - `05_Software/src/libraries/core/src/tools/browser.ts` and `tools/delegated-sessions.ts` — browser
@@ -117,5 +114,5 @@ from files.
 - `05_Software/src/libraries/core/src/sessions/service.ts` — per-session offering filter.
 - `05_Software/src/apps/desktop/src/main/sessions.ts` — Desktop `disabledTools` (workbench, web and
   parts gating).
-- `05_Software/src/libraries/shared/src/tools.test.ts`, `core/src/tools/registry.test.ts` — catalog
-  parity and registry behavior.
+- `05_Software/src/libraries/core/src/plugins/tool-modules.ts` — loading and trust of plugin tool modules.
+- `05_Software/src/libraries/core/src/tools/registry.test.ts` — catalog parity and registry behavior.

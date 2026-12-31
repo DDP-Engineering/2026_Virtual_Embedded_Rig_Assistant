@@ -7,7 +7,7 @@ title = "battery-simulation runs offline without telemetry, read-only on inputs,
 status = "active"
 
 requirement = """
-The battery-simulation helper shall set PYBAMM_DISABLE_TELEMETRY before importing PyBaMM, use no network and no PyBaMM data loader, command no device, declare its program with risk safe, read only inputs inside the working directory (anywhere a file tool reaches in Bypass, never .vera) and write only a new run folder.
+The battery-simulation helper shall set PYBAMM_DISABLE_TELEMETRY before importing PyBaMM, use no network and no PyBaMM data loader, command no device, declare its program with risk safe, read only inputs inside the working directory (anywhere a file tool reaches in Bypass) and write only a new run folder, never in .vera.
 """
 
 verification = "Tests check the manifest (every rule safe), that the entry script sets PYBAMM_DISABLE_TELEMETRY before any PyBaMM import, that the scripts import no network module and no pybamm DataLoader, that a profile path or --results-dir outside the working directory is refused with exit 2, and that an existing run ID is refused without touching its folder."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-31

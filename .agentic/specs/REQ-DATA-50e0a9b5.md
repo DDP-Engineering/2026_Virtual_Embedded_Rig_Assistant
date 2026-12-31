@@ -29,7 +29,7 @@ Device operations (identify, read, capture, write) take `--timeout MS` (100-1000
 `--retries N` (0-2, default 1; section 6). Every operation except capabilities and release takes `--run-id ID` (1-64
 of `[A-Za-z0-9._-]`, a letter or digit at both ends) and `--results-dir DIR` (default
 `electrical-automation-results`, inside the working directory, anywhere with `VERA_PATH_SCOPE=filesystem`, never
-under `.vera`). `--profile`, `--baseline` and `--candidate` follow the same confinement; a profile is a regular file
+under `.vera`). `--profile`, `--baseline` and `--candidate` stay inside the same directories; a profile is a regular file
 of at most 64 KiB. `--point` repeats up to 64 times; without it `read` and `capture` take every point of the profile
 except those declared `readClears`, which are read only when named with `--clears` (then every point when no
 `--point` is given). `--duration` is 1-3500 s (the capture rule's timeout is 3600 s), `--interval` 100-60000 ms, and duration / interval is at most 10000
@@ -110,14 +110,14 @@ cycles. Abbreviated options are refused. The registry is the file `$MODBUS_REGIS
   offset. A value whose integer type is exceeded, a float that is NaN or infinite, or a read whose returned count
   differs ends the run as `count-mismatch` or `invalid-value` (status fail).
 - A write converts the engineering value back to raw: `(value - offset) / scale`, which must be an integer within
-  1e-9 for integer types and in the type's range (`not-representable`), and the engineering value must lie within
+  1e-9 x max(1, |raw|) for integer types and in the type's range (`not-representable`), and the engineering value must lie within
   `min`..`max` (`out-of-range`). A coil takes `true`, `false`, `1`, `0`, `on` or `off`. A point with an `effect`
   needs `--acknowledge-effect` (`effect-not-acknowledged`). All of these are refused before any device contact.
 - The readback reads the same point once and compares the raw words: equal is `readback: confirmed` (physical
   confirmed, status pass); different is `readback-mismatch` (status fail, physical unknown). With `readback: false`
   the write is `readback: not-evaluated` and the physical state is unknown (status pass).
-- capture reads the points once per slot of the interval, starting at 0, and starts no cycle at or after the
-  duration's end; a cycle that overruns its slot skips the slots it missed. It writes `capture.csv` (`time_s` and one column per point; an empty cell is a missing sample) and per point
+- capture reads the points once per slot of the interval, starting at 0, and takes at most floor(duration / interval)
+  slots; a cycle that overruns its slot skips the slots it missed. It writes `capture.csv` (`time_s` and one column per point; an empty cell is a missing sample) and per point
   `{samples, missing, min, max, mean, last}` (a bit counts 1 when true, so its mean is the share of true samples). Missing samples from timeouts are counted; three timed-out cycles in a
   row end the capture as `device-silent` (incomplete). An exception response ends it (section 6). A capture with
   missing samples is incomplete (`missing-samples`); one without is pass.

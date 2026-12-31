@@ -1,4 +1,4 @@
-# REQ-DATA-6b26f2a5 — parts-compare 0.4.0: request, evidence rules, plans and outputs
+# REQ-DATA-6b26f2a5 — parts-compare 0.5.1: request, evidence rules, plans and outputs
 
 Program of the official plugin `parts-search` (`05_Software/plugins/parts-search/`): `parts-compare`, a
 standard-library PEP 723 script (`scripts/parts_compare.py` with the support package `scripts/parts_support/`).
@@ -20,8 +20,9 @@ parts-compare bom-merge --from RUN... [--run-id ID] [--results-dir DIR] [--csv-s
 ```
 
 Default results directory `electronics-results`. Exit codes: `0` completed (`status: "ok"`, whatever the
-candidates' outcome), `2` refused (`status: "error"`): only text that is not one JSON object (invalid JSON, a
-non-finite number, nesting too deep, not UTF-8) or a path the path rules refuse; `3` an input or output failure
+candidates' outcome), `2` refused (`status: "error"`): only a command line it cannot parse, text that is not one JSON object (invalid
+JSON, a non-finite number, nesting too deep, not UTF-8), an input over 4 MiB, a path the path rules refuse or run
+folders `<id>` to `<id>-999` that all exist; `3` an input or output failure
 after the input was accepted. Input files are at most 4 MiB.
 
 ## 2 Request (compare)

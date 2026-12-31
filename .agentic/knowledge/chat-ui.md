@@ -17,7 +17,7 @@ navigator lane and bookmarks.
 
 React presents durable backend session state through the shared API/reducer; reasoning and live
 tool-update presentation are transient renderer state. Main/core own persistence, tools, models,
-budgets and abort. The browser mock seeds six selectable states and an edit approval scenario through the same API.
+budgets and abort. The browser mock seeds seven selectable states and an edit approval scenario through the same API.
 
 ## Public interface
 
@@ -28,7 +28,7 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
   and fully covered retrieval remain quiet. Live Files/sidebar progress updates use separate
   query data and do not reload the transcript (REQ-UX-1c0aac4b, REQ-NFR-3a560b62).
 - Advanced settings UI (ADV-01):
-  - **Settings > Advanced** (`advanced-settings-panel.tsx`) always holds the Show advanced settings switch. When the switch is on, it also shows the application fields, which save at once.
+  - **Settings > Advanced** (`advanced-settings-panel.tsx`) always holds the Show advanced settings switch, which saves at once. When the switch is on, it also shows the application fields, which save with the page's Save.
   - **Edit workbench > Advanced** (`workbench-advanced.tsx`) is a config section shown only when the switch is on. Its draft fields save with the workbench Save, and an out-of-range value keeps Save off. The patch comes from `advancedEditPatch`.
   - **Session menu > Advanced settings** (`session/session-advanced.tsx`) is a dialog that calls `session.advanced.set`.
   - **Shared `AdvancedField`:**
@@ -43,7 +43,7 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
 
 - Interactive Browser presents the selected chat's grants, operation activity and current authorized URL. Show, Stop, Revoke and Close act on that chat. Localized browser errors are rendered from typed codes. [Desktop browser runtime](browser-runtime.md) owns authority and lifecycle. Proof: `tests/e2e/browser-controls.spec.ts`.
 
-- Markdown HTTP(S) source buttons use translated confirmation before system-browser IPC; cancel/Escape restore focus. A body portal preserves valid Markdown nesting; stable source components survive transcript refresh. [Web search](web-search.md) owns source handling.
+- Markdown HTTP(S) source buttons open the system browser directly through `app.openExternal`; when that call fails, a translated dialog shows the address and offers Open again or Cancel, and cancel/Escape restore focus. A body portal preserves valid Markdown nesting; stable source components survive transcript refresh. [Web search](web-search.md) owns source handling.
 
 - WorkbenchNavigation coordinates session/workbench action details through one sidebar scope. Opening a trigger closes others; outside pointer/focus dismisses and Escape restores trigger focus. Archived expansion is independent. New session/shortcut opts into server-side unused-session reuse, retains the synchronous operationBusy guard, deduplicates the cache and focuses the selected composer through a consumed session-scoped request; same-session unsent drafts remain intact. Tests: workspace.test.ts, native navigation-actions.spec.ts.
 
@@ -58,14 +58,14 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
 
 - Image inspection activity shows a localized label and the path. The transcript and exports receive the text tool result.
 
-- App owns one confirmed workbench snapshot shared with Welcome, Welcome/Settings/session memory routes and per-workbench selected IDs in localStorage. A child chat shows only its latest delegated turn outcome from the session list; parent and children are navigated through the sidebar tree, so neither chat links the other. A one-time request selects and focuses the linked Chat transcript even when document tabs are restored. Parent instructions are marked in Chat and children use the ordinary Stop, approval and permission controls. App Settings > Data & privacy owns the confirmed switch for future delegated Full Access launches (`delegated-access-setting.tsx`). Proof: tests/e2e/session-delegation.spec.ts.
+- App owns one confirmed workbench snapshot shared with the workbench pages, the Settings and session memory routes and per-workbench selected IDs in localStorage. A child chat shows only its latest delegated turn outcome from the session list; parent and children are navigated through the sidebar tree, so neither chat links the other. A one-time request selects and focuses the linked Chat transcript even when document tabs are restored. Parent instructions are marked in Chat and children use the ordinary Stop, approval and permission controls. App Settings > Data & privacy owns the confirmed switch for future delegated Full Access launches (`delegated-access-setting.tsx`). Proof: tests/e2e/session-delegation.spec.ts.
 - SessionList offers New/select/rename/confirmed delete/status (Ctrl+N creates when writable) and an on-demand search: a magnifier beside New session opens a search field that queries `session.search` (title/message text, workbench-scoped) with localized empty/loading/error results; Escape or the magnifier again closes it and restores the full list. Search results do not offer Move up/down.
 - Branching (branch-button.tsx): `branchPoints(state)` in transcript-projection.ts gives every row its button. A user
   message has **Branch from here** when its turn has `history` and it is neither pending, a plan review nor an instruction
   from a parent session. The last reply of a turn, found by the reply's own `turnId`, has **Branch after this reply** when the
   next turn in `turns` has `history`, or, with `null` instead of a turn, at the end of an idle session (REQ-UX-86931bcc,
   REQ-UX-1c8d8e14). App's `createBranch` runs `session.branch` in `operation`, fills the message box of the branch
-  (`fillEmptyDraft`, `addImages`), asks `leaveEditor` and opens the session with `openCreated`, which New session uses too.
+  (`restoreDraft`, `addImages`), asks `leaveEditor` and opens the session with `openCreated`, which New session uses too.
   A refused question or an error leaves the original open (REQ-UX-68afa2df, REQ-UX-cca6ca2a, REQ-REL-91ac772c).
 - `BranchingContext` carries the action and its busy and disabled state past the memoized `MessageRow`: only the buttons
   redraw when a session operation starts or ends (REQ-NFR-8c48b44f). Without a value, as in a delegated session, there are
@@ -78,8 +78,8 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
 - A send refused with `TURN_LIMIT` returns false, so the composer keeps its text and attachments and, once the message box is enabled again, its focus; SessionWorkspace shows the localized limit alert (wait for a turn, or stop one in the sidebar) until `useTurnCapacity` (session.capacity query plus app event) reports `active < limit`, then the status `chat.turnSlotFree`. Nothing is sent automatically. Tests: components/session/turn-limit.test.ts, native background-sessions.spec.ts.
 - SessionList offers row-scoped native Markdown/JSON export with localized completion/cancel/errors in read-only or writable workbenches. SessionWorkspace composes transcript/composer/meter and Ctrl+F search with localized match count and per-message match text; closing search restores transcript focus. Plain Escape cancels active dictation first or confirms Stop in a writable active turn. Global actions yield to modal/handled/composing/repeated keys.
 - useSessionEvents gets snapshot/seq, then subscribes from seq; cancellation detaches obsolete views. An effective session model change invalidates the projection even at unchanged seq, hides old content and rejects old in-flight answers/frames. The shared provider is keyed by workbench folder/ID and exposes a projection epoch for captured selections. Only composer control metadata survives a hidden projection, preserving its mounted unsent input; no disclosed transcript/plan is retained for rendering. Focused proof: hooks/use-session-events.test.ts and session/plan-review-retry.test.ts.
-- App mounts one `SessionViewProvider` (`renderer/hooks/session-view.tsx`) around Shell for the open session while the chat
-  shows; SessionWorkspace and the Changes/Artifacts/Plan tabs read it through `useSessionView`, so a window holds one
+- App mounts one `SessionViewProvider` (`renderer/hooks/session-view.tsx`) around Shell for the active session of the open workbench, whether or
+  not the chat shows; SessionWorkspace and the Changes/Artifacts/Plan tabs read it through `useSessionView`, so a window holds one
   snapshot, subscription and revision poll per session. Without a provider, or for another session id, `useSessionView`
   runs its own `useSessionEvents`.
 - Tool arguments/output (transcript ToolDetails via `ToolOutput`) and approval diffs render through `BoundedText` (`session/bounded-text.tsx`): a field with a `truncated` size shows its excerpt and a localized "Show full output (N KB)" button that loads the text once through `session.item.detail`; fields that were not cut show no button. A full diff above 256 KiB renders as plain `<pre>` instead of per-line DiffViewer markup.
@@ -95,8 +95,8 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
   (`@"path"` with whitespace), or the mentions alone; at most 20, no duplicates; an accepted send
   clears the sent chips, a failed one keeps text and chips (REQ-UX-b5edf930, REQ-UX-f8ec3a43,
   REQ-FUNC-47287974). Raster images use a separate per-workbench/session draft. Paste, external drop and Attach image
-  import the original through main. The Files menu and drag attach an existing path. The composer displays up to
-  eight removable Blob thumbnail chips. Image sends wait for the pending capability lookup so the composer can warn when the effective model receives only paths. Image-only drafts
+  import the original through main. The Files menu and drag attach an existing path. The composer displays removable
+  Blob thumbnail chips up to the Advanced setting `imagesPerMessage` (default 8, at most 32). Image sends wait for the pending capability lookup so the composer can warn when the effective model receives only paths. Image-only drafts
   are sendable and use the same acknowledgment and retry behavior. See `composer-images.spec.ts`.
 - User-message image paths appear as bounded thumbnails when the transcript is visible, including beside a document. Thumbnail buttons open the
   file viewer in Rendered mode and the standard keyboard return restores the opener. A missing or unreadable
@@ -106,12 +106,12 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
 - Program approval cards display canonical outside directory arguments under the localized Outside directories label without hashes; file hashes stay in their own list. `components/session/approval-card.test.ts` covers the metadata list.
 - Generic Retry on a review-associated user message stages feedback through session.plan.review.restore and announces that it is ready in Plan; it never ordinary-sends the stored review prose. Same-tick restore, archive/read-only and obsolete completion guards apply. Running reviews lock text/sending while retaining Stop. While the view reloads (a model change invalidates it) the draft stays editable and only sending waits, so keys typed meanwhile are kept. Ordinary Retry and ordinary running steering remain unchanged.
 - Composer exposes the confirmed session mode during ordinary active turns. Text, model and reasoning choices stay with the draft’s workbench and session across composer remounts. A draft with changed choices becomes the next turn only on Send: a queued message joins the active turn and keeps its model, so Send during a turn holds the draft in the composer (`data-next-turn-send="held"`, Send disabled, **Cancel sending** offered) and sends it as it then stands, with its choices, through the idle `sendConfigured` path once the session is idle. Stop or any other action that starts meanwhile, an error end, an emptied draft, dropped choices or unmounting the composer (switching sessions) release it unsent; dictation in progress is waited for. Ordinary unchanged-config sends steer the active turn. Question answers use their existing route and keep staged choices for the next turn. Acknowledgements clear only the submitted text: text appended after it while the send was pending stays without the sent text, and a draft changed otherwise stays whole. While Stop or a model or mode change settles, its controls wait and the draft stays editable. Approval events invalidate sidebar summaries, and new sessions inherit workbench defaults.
-- ContextTab shows .vera/WORKBENCH.md in a collapsed, word-wrapped, scrollable block, the enabled validated [skills](skills.md) metadata and a Skills settings dialog; ChangesTab shows ordered completed files/counts and the selected stored diff with replay/live refresh and confined reveal; ArtifactsTab lists saved sizes/times, opens safe Markdown/plain text and exports/reveals through shared IPC with revision-scoped live/replay queries; PlanTab displays the current ordered todo list through useSessionEvents with localized accessible status icons, empty/loading/retry states and keyed workbench/session isolation; Files lists live index status/search/Open/Reindex/progress through the [Files panel](document-viewer-docs-panel.md). [Plan](plan.md), [Artifacts](artifacts.md) and [Changes](changes.md) route these contracts.
-- UsageMeter presents optional localized compaction status and whole request-view token count alongside labeled estimates, budgets and actual provider usage; old usage events remain valid. Complete durable history remains available after historical compaction; the main transcript follows workbench chat.detail. Rate-limit errors show a retry hint when the provider supplied a valid value.
-- `?mock=chat` exposes empty/streaming/tools/invalid/provider-error/context-limit fixtures. Browser-test triggers in mocks/sessions.ts: a message `seed N messages` appends N seeded question/answer pairs; `stream slowly…` streams a 40-line reply over about 6 s.
+- ContextTab shows .vera/WORKBENCH.md in a collapsed, word-wrapped, scrollable block, the enabled validated [skills](skills.md) metadata and a Skills settings dialog; ChangesTab lists completed edits with counts and time, grouped by turn with the newest first and paged, refreshes from the live projection and opens the recorded diff of the activated edit in a document tab; ArtifactsTab lists saved sizes/times, opens safe Markdown/plain text and exports/reveals through shared IPC with revision-scoped live/replay queries; PlanTab displays the current ordered todo list through useSessionEvents with localized accessible status icons, empty/loading/retry states and keyed workbench/session isolation; Files lists live index status/search/Open/Reindex/progress through the [Files panel](document-viewer-docs-panel.md). [Plan](plan.md), [Artifacts](artifacts.md) and [Changes](changes.md) route these contracts.
+- UsageMeter presents optional localized compaction status and whole request-view token count alongside labeled estimates and budgets; the Usage and Limits dialog adds the recorded input and output tokens (`SessionUsage` in session-inspector.tsx); old usage events remain valid. Complete durable history remains available after historical compaction; the main transcript follows workbench chat.detail. Rate-limit errors show a retry hint when the provider supplied a valid value.
+- `?mock=chat` exposes empty/plan-feedback/streaming/tools/invalid/provider-error/context-limit fixtures. Browser-test triggers in mocks/sessions.ts: a message `seed N messages` appends N seeded question/answer pairs; `stream slowly…` streams a 40-line reply over about 6 s.
 - CitationChip uses shared refs.ts parsing/compact labels and per-kind page, range,
   heading, line and artifact icons. Full refs remain in tooltip/accessible labels.
-  Unverified and malformed refs render inert warning chips. Verified document chips open the scoped viewer through session/message-bound host revalidation. Verified packet chips open the localized Wireshark dialog with an optional display filter, native launch diagnostics and a status when VERA adds the cited frame to a hiding filter.
+  Unverified and malformed refs render inert warning chips; while a reply streams, well-formed refs other than packet refs are inert chips without the warning. Verified document chips open the scoped viewer through session/message-bound host revalidation. Verified packet chips open the localized Wireshark dialog with an optional display filter, native launch diagnostics and a status when VERA adds the cited frame to a hiding filter.
 
 - Assistant replies and code blocks have a Copy action (`session/message-actions.tsx`, `app.clipboard.write`).
   A completed code block labelled `powershell`/`pwsh`/`ps1` or `bash` also has Run in terminal: it
@@ -132,7 +132,7 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
   resizes on draft/width changes up to a scrolling cap. Model/mode controls are compact.
 - The scroll rail, the user-message navigator lane and bookmarks are described in
   [transcript navigation](chat-ui-transcript-navigation.md).
-- The context ring shows latest request-view/context tokens against the input budget, with unknown capacity and labeled estimates. The Usage and Limits dialog separates model context, recorded input/output across the conversation (with latest-turn statistics separate), and provider limits. The active connection follows session/workbench/app model selection. ChatGPT subscription models link to the fixed usage settings page through the host's external-link handler. A saved international MiniMax M Plan connection loads the provider's general 5-hour and weekly windows, with local reset times, explicit no-limit and unavailable states, and a retryable failure. Opening, retrying or returning to a connection starts a fresh observation. Connection changes and saved credential invalidations discard earlier observations. A failed initial metadata read is retryable. Native OpenAI API connections show the last observed limits for the exact model and saved credential, with available request, token and separate project token groups, receipt time and local reset times. Each expired group is marked stale; counts are not recomputed. Other connections show limits unavailable. The Model context section has Summary (the figures above) and Breakdown tabs (`context-breakdown.tsx`): Breakdown shows the latest request's `usage.breakdown` as one stacked bar and a list of the non-empty categories with tokens and share, labelled as estimates, or says the breakdown appears after the next request (REQ-UX-cc81d242, REQ-UX-e16d9d83). System rules, WORKBENCH.md, Environment, Skills, Programs and Tool definitions open a read-only, copyable viewer of the exact text that `session.context.prompt` returns, cut by the builder's section offsets (Environment includes the session's Machine block, REQ-FUNC-90aa3568; System rules is the text outside the other blocks; Tool definitions lists name, description and JSON schema); the viewer reads the text again for each new request while it stays open, and a null result says the text is available after the next request (REQ-FUNC-66feb27c, REQ-FUNC-97540c87).
+- The context indicator (a gauge icon with a percentage) shows latest request-view/context tokens against the input budget, with unknown capacity and labeled estimates. The Usage and Limits dialog separates model context, recorded input/output across the conversation (with latest-turn statistics separate), and provider limits. The active connection follows session/workbench/app model selection. ChatGPT subscription models link to the fixed usage settings page through the host's external-link handler. A saved international MiniMax M Plan connection loads the provider's general 5-hour and weekly windows, with local reset times, explicit no-limit and unavailable states, and a retryable failure. Opening, retrying or returning to a connection starts a fresh observation. Connection changes and saved credential invalidations discard earlier observations. A failed initial metadata read is retryable. Native OpenAI API connections show the last observed limits for the exact model and saved credential, with available request, token and separate project token groups, receipt time and local reset times. Each expired group is marked stale; counts are not recomputed. Other connections show limits unavailable. The Model context section has Summary (the figures above) and Breakdown tabs (`context-breakdown.tsx`): Breakdown shows the latest request's `usage.breakdown` as one stacked bar and a list of the non-empty categories with tokens and share, labelled as estimates, or says the breakdown appears after the next request (REQ-UX-cc81d242, REQ-UX-e16d9d83). System rules, WORKBENCH.md, Environment, Skills, Programs and Tool definitions open a read-only, copyable viewer of the exact text that `session.context.prompt` returns, cut by the builder's section offsets (Environment includes the session's Machine block, REQ-FUNC-90aa3568; System rules is the text outside the other blocks; Tool definitions lists name, description and JSON schema); the viewer reads the text again for each new request while it stays open, and a null result says the text is available after the next request (REQ-FUNC-66feb27c, REQ-FUNC-97540c87).
 - Inspectors use native dialog modality, Escape/Close and opener focus restoration.
   App keys workspaces by workbench/session to isolate drafts and inspector state.
 - Workbench session disclosure uses a distinct 2rem button with Lucide right/down
@@ -175,10 +175,10 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
   shallow props; they rely on `applySessionEvent` keeping untouched items' identity, so a live event re-renders
   only its row. Every value a row shows must arrive as a prop (or a stable callback); search text is lower-cased
   once per item object (`searchMatch`).
-- `useSessionEvents` queues live events (`message.delta`, `reasoning.delta`, `tool.update`) and applies them
+- `useSessionEvents` queues live events (`message.delta`, `reasoning.delta`, `tool.update`, `tool.input`) and applies them
   in arrival order once per animation frame; a durable event applies the queue and itself at once. A new
   snapshot, session switch or unmount drops the queue and cancels the frame. The transcript autoscroll
-  layout effect runs only for commits that change `state`, `reasoning`, `updates` or `detail`.
+  layout effect runs only for commits that change `state`, `reasoning`, `updates`, `inputs`, `detail` or the first mounted row.
 - A streaming assistant message renders as blocks (`streamingBlocks`: split at blank lines outside code
   fences), each through memoized `Markdown`, so only the growing last block is parsed again per frame;
   `message.done` renders the whole text once. Markdown lazily reuses the syntax highlighter's language
@@ -196,7 +196,7 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
   the place through Chromium's native scroll anchoring. Navigator markers appear as their rows mount.
   Rows do not use `content-visibility`: its estimated heights would resize rows as they scroll into view
   and move the navigator anchors and the rail.
-- Dialog closure restores connected opener focus with fallback after removed session actions; rename save/cancel restores its action. Named diff/artifact regions support keyboard scrolling; keyboard controls and wrapping rem layout use en/ro/de catalogs.
+- Dialog closure restores connected opener focus with fallback after removed session actions; rename save/cancel restores its action. Named diff/artifact regions support keyboard scrolling; keyboard controls and wrapping rem layout use en/ro/de/fr catalogs.
 
 ## Change map
 
@@ -245,7 +245,7 @@ Paths relative to05_Software; `renderer/` is src/apps/desktop/src/renderer/.
 - renderer/components/session/{branch-button,branch-origin}.tsx — branch buttons and the line where a branch begins.
 - renderer/components/session/workspace.test.ts — fixtures, keyboard, context, model, Markdown and read-only tests.
 - renderer/mocks/{mockApi,sessions,session-fixtures}.ts — bridge lifecycle and fixtures.
-- renderer/{styles.css,locales/en.json,locales/ro.json,locales/de.json} — responsive styling and catalogs.
+- renderer/{styles.css,locales/en.json,locales/ro.json,locales/de.json,locales/fr.json} — responsive styling and catalogs.
 - src/apps/desktop/src/main/index.ts; src/libraries/shared/src/ipc.ts — config readOnly metadata and instrumented replay delay composition.
 - tests/fixtures/llm-scripts/ui-{slow,grep-bad,grep-good}.jsonl — deterministic native acceptance.
 - tests/e2e/{approvals,chat-ui,mock}.spec.ts — real native lifecycle/abort and browser matrix.
@@ -268,8 +268,10 @@ non-tool content and essential cards split groups. Null-turn calls remain separa
 Minimal hides routine tools and shows a working indicator during active running turns.
 Normal/Minimal omit empty finalized assistant placeholders without citations, retaining
 all actual conversation text and streaming messages. Reasoning shows only at Verbose.
-Approvals (except those granted by the permission mode, `by: "mode"`, which are hidden at Minimal and
-grouped at Normal), failed tool rows, errors/Retry, successful download cards and the stopped/interrupted
+Successful, fully decided `run_program` and `run_command` calls of one turn share an expandable
+operations group at Normal and Minimal. Approvals granted by the permission mode (`by: "mode"`) are
+otherwise hidden at Minimal and grouped at Normal, except for `plugin_install`, `apply_candidate` and
+programs with device-write or irreversible risk. All other approvals, failed tool rows, errors/Retry, successful download cards and the stopped/interrupted
 notice (shown once, for the latest turn only) remain outside hidden groups.
 
 Files: `session/transcript-projection.ts` owns pure grouping; `transcript.tsx` owns display

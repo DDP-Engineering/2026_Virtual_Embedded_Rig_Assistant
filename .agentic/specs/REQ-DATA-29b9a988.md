@@ -100,7 +100,7 @@ limits - nothing ran), 3 failed (the engine failed or timed out, an input change
   stop, start?, maxStep?}; `noise` {output, source, sweep, points, start, stop} - noise writes `onoise_spectrum` and
   `inoise_spectrum`; a run whose output noise is zero everywhere (no noise generators) has status `not-applicable`
   (exit 0, measurements as computed).
-- Quantities are a number with an optional SI prefix (`p n u µ m k M G`) and unit (`s Hz V A °C K Ω ohm W`), or a bare
+- Quantities are a number with an optional SI prefix (`p n u µ m k M G`) and unit (`s Hz V A °C K Ω ohm W % dB`), or a bare
   number; the effective netlist receives plain numbers.
 - Vectors: 1..32 of `v(n)`, `v(n,m)`, `i(Vname)`, `vdb(n)`, `vm(n)`, `vp(n)`, `vr(n)`, `vi(n)` with node and source
   names of `[A-Za-z0-9_.#:+-]` (1..64).
@@ -115,15 +115,16 @@ limits - nothing ran), 3 failed (the engine failed or timed out, an input change
 
 ## 6 Results
 
-- Engine outcome: `ok` when the exit code is 0, `series.dat` exists with the requested columns and the log has no
+- Engine outcome: `ok` when the exit code is 0, `series.dat` holds at least one row of finite numbers and the log has no
   line `Error`, `singular matrix`, `no convergence`, `Timestep too small` or `could not find`; otherwise `failed` with
-  problems {kind: convergence | singular | model | vector | engine, line} quoting the log lines. A helper time limit
+  problems {kind: convergence | singular | model | vector | engine | limit, line} quoting the log lines (`limit`: the
+  log and series grew beyond 4 GiB and the engine was stopped). A helper time limit
   kills the engine (it starts no child process: shell, code loading and code models are refused) and gives `timeout`.
   ngspice writes its series only at the end of a run, so a stopped or timed-out run has no partial series: its result
   says `timeout` and keeps the log; a run VERA stops leaves no `result.json`. A failed or timed-out run keeps its log and effective netlist, has no
   measurements or criteria pass (all `not-evaluated`) and exits 3.
 - Series: `series.csv` (UTF-8, header from the engine's vector names; AC complex vectors as `<name> re` and
-  `<name> im`), `plot.svg` (one polyline panel per vector, linear axes, log frequency axis for AC).
+  `<name> im`), `plot.svg` (one polyline panel per vector, linear axes, log frequency axis for AC and noise).
 - Measurements: `min`, `max`, `average`, `rms` (time- or frequency-weighted by the trapezoid rule over the window,
   with values interpolated at the window's edges),
   `peak-to-peak`, `ripple` (peak-to-peak within its required window, which the request starts after settling), `overshoot` (percent

@@ -14,7 +14,7 @@ verification = "ingest-guard.test.ts generates 12,000 Markdown files under the d
 
 affected_paths = ["05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/events.ts", "05_Software/src/libraries/core/src/knowledge/ingest.ts", "05_Software/src/libraries/core/src/knowledge/guard.ts", "05_Software/src/libraries/core/src/workbench/service.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/libraries/shared/src/documents.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/knowledge/ingest-guard.test.ts::stops an oversized selection before indexing anything and indexes after Index anyway", "05_Software/src/libraries/core/src/knowledge/ingest-guard.test.ts::counts all 12000 actual files before refusing the default indexing limit", "05_Software/src/libraries/core/src/knowledge/guard.test.ts::stops only a selection above the limit", "05_Software/src/libraries/shared/src/documents-ipc.test.ts::carries the count guard on docs.volume and index.guard and approves only a positive count", "05_Software/src/apps/desktop/src/main/events.test.ts::transports ingest progress and redacts document paths while preserving status/hash/reason"]
+linked_tests = ["05_Software/src/libraries/core/src/knowledge/ingest-guard.test.ts::stops an oversized selection before indexing anything and indexes after Index anyway", "05_Software/src/libraries/core/src/knowledge/ingest-guard.test.ts::counts all 12000 actual files before refusing the default indexing limit", "05_Software/src/libraries/core/src/knowledge/guard.test.ts::stops only a selection above the limit", "05_Software/src/libraries/shared/src/documents-ipc.test.ts::carries the count guard on docs.volume and index.guard and approves only a positive count", "05_Software/src/apps/desktop/src/main/events.test.ts::transports ingest progress and document paths as they are, with status/hash/reason"]
 
 
 spec = ""
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-16
-updated = 2026-12-19
+updated = 2026-12-31

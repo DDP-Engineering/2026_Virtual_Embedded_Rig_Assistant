@@ -7,7 +7,7 @@ title = "Supply estimates only when requested and explain their basis"
 status = "active"
 
 requirement = """
-The agent system prompt shall permit a typical value or estimate only if the user explicitly requests one and require its source or assumptions.
+With the Electronics assistant role or a custom role based on it, the agent system prompt shall permit a typical value or estimate only if the user explicitly requests one and require its source or assumptions.
 """
 
 verification = "Assert the exact conditional estimate clause in the canonical system-prompt snapshot."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-08
-updated = 2026-12-08
+updated = 2026-12-31

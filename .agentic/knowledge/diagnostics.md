@@ -38,8 +38,8 @@ workbench. Core owns the pure projection, the bounded `CaptureRecorder`, the exp
   workbench stay apart): `turn.started`, `turn.ended {stopReason, limit, durationMs}`, `turn.interrupted` (warn),
   `run.started`, `run.ended {exitCode, end, durationMs, error, logTruncated, logKept}` (warn when the run
   could not start), `session.error` and `model.request.failed` (warn), `agent.turn.failed` with workbenchId,
-  `diagnostics.capture.started|stopped`, `window.renderer.gone|unresponsive|responsive`, `app.child.gone`,
-  `app.uncaughtException {name, origin}`; with Extended logging also `diag.<type>` debug lines.
+  `diagnostics.capture.started|stopped` with workbenchId only, and without a workbench
+  `window.renderer.gone|unresponsive|responsive`, `app.child.gone`, `app.uncaughtException {name, origin}`; with Extended logging also `diag.<type>` debug lines.
 - Settings → Advanced → Logs and diagnostics: Log retention, Extended logging (off), Keep output of
   successful runs (on), Run logs kept, Run log size. Edit workbench → Advanced (Show advanced settings on)
   holds the capture panel; the sidebar shows a marker beside each workbench with an active capture.

@@ -2,7 +2,7 @@
 
 ## Behavior
 
-The plugin `electrical-network` (ecosystem `electrical`) brings the skill; VERA brings the engine and the
+The plugin `electrical-network` (ecosystem `electrical`) brings the skill, the engine and the
 write tool `electrical_network`. One run reads the electrical model (REQ-DATA-06c0bd54) and one cable
 table, computes the load balance per scenario, design currents, cable sections, voltage drop and fault
 currents of one RADIAL LV network, and prepares one new result file
@@ -36,7 +36,7 @@ conductor resistance and reactance in Ω/km, `k` in A·s^0.5/mm².
 - `id` like a model ID; `title`, `version`, texts 1..200 characters without control characters;
   `source` needs `title`, `publisher`, `revision`, `readAt` (date `YYYY-MM-DD`), `uri` (http(s), kept as
   written), `pages` (page or table) and `license` (the terms under which the
-  values are used). `material` is `copper` or `aluminium`; `k` may be `null` (no withstand check).
+  values are used). `material` is `copper` or `aluminium`; `k` may be `null` (the adiabatic k of the IEC formula is used).
 - `conductors`: 1..40, unique ascending `crossSection` > 0, `resistance20` > 0, `reactance` > 0 or
   `null` (unknown). `methods`: 1..20 unique ids; ratings 1..200, each `crossSection` listed in
   `conductors`, `loadedConductors` 2 or 3, unique per (crossSection, loadedConductors), `current` > 0.
@@ -67,7 +67,7 @@ recorded as an assumption (the same default on several objects is one line namin
 | transformer | `apparentPower`, `impedanceVoltage` (%), `loadLosses` (W) | SrT, ukr, PkrT | SrT: no fault currents; ukr 4 % up to 630 kVA, else 6 %; PkrT EN 50588-1 tier Ak, interpolated |
 | transformer | `primaryVoltage`, `networkShortCircuitPower`, `networkShortCircuitPowerMin` (VA) | UnQ, S''kQmax/min | max: infinite network; min: S''kQmax, else infinite with a message (not conservative) |
 | transformer | `networkResistanceReactanceRatio` (1), attr `vectorGroup` | RQ/XQ; Dyn* for earth faults | 0.1; Dyn11 |
-| supply | `shortCircuitCurrent`, `shortCircuitCurrentMin`, `resistanceReactanceRatio`, `earthFaultLoopImpedance` | Ik3 at the origin, R/X, Ze | Ik3: no fault currents; min: Ik3 with a message; R/X 0.1 (RQ = 0.1 XQ); Ze = 3 Z1min |
+| supply | `shortCircuitCurrent`, `shortCircuitCurrentMin`, `resistanceReactanceRatio`, `earthFaultLoopImpedance` | Ik3 at the origin, R/X, Ze | Ik3: no fault currents; min: Ik3 with a message; R/X 0.1 (RQ = 0.1 XQ); Ze = Z1min (loop 2 Z1 + Z0 = 3 Z1min) |
 | circuit | `phases` (1 or 3), attr `phase` (`L1`/`L2`/`L3`) | single-phase circuits name their phase | phases from the loads; phase: see load |
 | cable (routes the circuit) | `length`, `crossSection`, `ambientTemperature`, `groupedCircuits`, `protectiveConductorCrossSection` | absent/null section: the engine proposes one; equal cables routing one circuit are in parallel | length: unknown; ambient the method's reference temperature; grouping 1; PE of IEC 60364-5-54 Table 54.2 |
 | cable | attr `installationMethod` | a method id of the table | the table's only method; with several: unknown |
@@ -231,5 +231,5 @@ notice. At most 64 KiB; a longer report is cut with a note.
 
 ## Acceptance
 
-PWR-02-A..D: the focused core tests pass on Windows and Linux (WSL2); the fault currents agree with
+PWR-02-A..D: the focused plugin tests pass on Windows and Linux (WSL2); the fault currents agree with
 pandapower 3.1.2 within the tolerance stated in the test.

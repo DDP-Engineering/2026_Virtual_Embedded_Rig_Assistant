@@ -2,7 +2,7 @@
 
 ## Behavior
 
-The plugin `power-quality-pfc` (ecosystem `electrical`) brings the skill; VERA brings the engine and the write tool
+The plugin `power-quality-pfc` (ecosystem `electrical`) brings the skill, the engine and the write tool
 `power_quality`, offered only while the plugin `power-quality-pfc` is loaded (never read-only). One run reads the
 electrical model (REQ-DATA-06c0bd54), optionally ONE current `electrical-network` result (REQ-DATA-42ce122f), one
 measurement file (this spec) and ONE industrial catalog (REQ-DATA-d7e27def). For one board or busbar of the model it
@@ -184,7 +184,7 @@ Equipment per step candidate `<step>` (`<capacitor code>` or `<capacitor code>+<
 - `configuration:<step>`: EIG Fig. L34 general rule on Gh / Ssc (<= 1/120 standard, <= 1/70 heavy-duty, <= 1/30
   detuned, above: harmonic filtering necessary - not designed here, fails every candidate); the candidate's class is
   detuned with a reactor, else its `duty`.
-- `resonance:<step>`: at each known fault level, for each state n = 1..N the parallel resonance order
+- `resonance:<step>`: at each known fault level, for each state n = 1..N (a fixed bank only at its full state N) the parallel resonance order
   h_n = 1 / sqrt(p + n Qc' / Ssc) with Qc' = Qs (1 - p). Fail when |h_n - h| <= margin x h for a significant measured
   order h, else pass; states near an order that was not measured, or above the highest measured order, are listed in
   the note as not judged. Unknown only when Ssc, the step output or every harmonic column is missing, or the automatic

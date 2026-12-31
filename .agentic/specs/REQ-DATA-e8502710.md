@@ -141,7 +141,7 @@ needs a persistent write (`write-class`). The payload must fit one ATT write: wi
 min(512, mtu - 3), without response at most the characteristic's `max_write_without_response_size`
 (`payload-too-large`, nothing sent). The write is sent once: `delivery` is `acknowledged` (write with response
 returned), `refused` (ATT error, with `attError`), `sent` (without response) or `unknown` (timeout or disconnect while
-writing); `retried` is always false. `readBack` reads the characteristic once after an acknowledged or sent write and
+writing, or an ATT error 0x05, 0x08, 0x0C or 0x0F, which ends `pairing-required`); `retried` is always false. `readBack` reads the characteristic once after an acknowledged or sent write and
 records `matches` true/false. The device's effect is `effect: unknown` unless a read-back matches; Stop never undoes a
 write.
 
@@ -153,7 +153,7 @@ notification to `notifications.jsonl` (`index`, `receivedAt`, `raw`, `length`, `
 profile's `maxNotifications`), `maxBytes`, a stop request (polled every 0.1 s), a disconnect or an overflow. Overflow:
 more than `maxNotificationsPerSecond` in one second, or a full queue, ends the capture `overflow` (status
 incomplete), with `dropped` counted. On every ending path with the link up, `stop_notify` runs once:
-`subscription: stopped` when it returned, `unknown` when it failed or the link was lost (`notificationsStopped` false).
+`subscription: stopped` when it returned, `unknown` when it failed or the link was lost.
 
 ## 8 Results and lifecycle
 
@@ -162,11 +162,12 @@ status, errors, warnings, ...}`, at most 11000 UTF-16 units on stdout (lists cut
 Every operation except `capabilities` writes `result.json` and `report.md` into a new run folder
 `<results-dir>/<run-id>` (created exclusively, inside the working directory (anywhere in Bypass mode, `VERA_PATH_SCOPE=filesystem`), never inside `.vera`) once its request
 checks pass; a call refused by them writes no folder. Status `pass`, `fail`, `blocked`, `incomplete`, `error`; exit 0
-pass, 1 fail (profile-mismatch, identity-mismatch, read-back differs), 2 blocked (refused before the radio, or
-`pairing-required`, `not-found`, `adapter-unavailable`, `os-unsupported`, `passive-unsupported`), 3 incomplete or
+pass, 1 fail (profile-mismatch, identity-mismatch, `not-permitted`, `gatt-error` with an ATT error, read-back differs), 2 blocked (refused before the radio, or
+`pairing-required`, `not-found`, `connect-timeout`, `connect-failed`, `payload-too-large`,
+`adapter-unavailable`, `os-unsupported`, `passive-unsupported`), 3 incomplete or
 error.
 
-Device fields: `device {alias, address, addressType, profile, identity: confirmed|candidate|mismatch|unchecked,
+Device fields: `device {alias, address, addressType, profile, identity: confirmed|mismatch|unchecked,
 serial?, mtu?}`, `services` (discover), `reads`, `notifications`, `write`, `link {connected, disconnectedBy:
 helper|device|unknown, subscription: none|stopped|unknown}`.
 

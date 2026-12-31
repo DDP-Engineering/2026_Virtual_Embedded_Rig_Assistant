@@ -152,7 +152,9 @@ Strict keys. `tier` is `official` or `community`; `id`, `version`, `name`, `summ
 is present when the manifest declares settings or program credentials (shared `pluginConfigurable`, REQ-DATA-d10bb593); `risk` is the highest rule risk of the
 manifest below `blocked` (`safe`, `device-read`, `device-write` or `irreversible`), `safe` when it has none; `url` is a bare file name
 (`[A-Za-z0-9][A-Za-z0-9._+-]*\.zip`, at most 255 characters, no `/`), resolved against the catalog folder
-URL; `bytes` is the zip's exact size, at least 1 (no upper limit). `dependencies` (at most 64) is shared
+URL; `bytes` is the zip's exact size, at least 1 (no upper limit);
+`packageSha256`, present for a plugin with a tool module, is the package's integrity hash that the module's trust check
+compares. `dependencies` (at most 64) is shared
 `pluginDependencies(manifest)`, one item per program in name order: `{name, kind: pip|script|download|find, automatic
 (kind is not find), pip?, script?, downloads?: [{platform, sha256, bytes?}] in platform order, find?: [windows|linux],
 range?, guide? (the manifest hint)}`. At most 1024 plugins with distinct ids and 64 packs. An
@@ -214,8 +216,9 @@ both remote and bundled views, including when installed state/update markers are
 - **Downgrade.** A review or install of an entry whose version is lower than the installed plugin's is
   refused with CONFLICT `plugins.catalogError.downgrade`.
 - **Review decision.** A first install requires confirmation unless it qualifies under REQ-FUNC-9a7cd113.
-  An update requires confirmation when the installed plugin has an issue or the canonical JSON (keys
-  sorted) of the manifest's `programs` or `rules` differs from the installed manifest's. The result
+  An update requires confirmation when the installed plugin has an issue, when the canonical JSON (keys
+  sorted) of the manifest's `programs` or `rules` differs from the installed manifest's, or when the installed or the new
+  manifest declares a tool module. The result
   includes the verified archive's URL or bundled file path and the before and after definitions of changed
   programs or rules. Rule differences include positions and align unchanged rules across insertions and removals.
 - **Install.** `plugins.catalogInstall {id, sha256}` re-hashes the kept zip of the current entry

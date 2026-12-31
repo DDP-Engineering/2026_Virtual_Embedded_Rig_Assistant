@@ -34,7 +34,7 @@ device commands follow their own program risk and approval rules.
 
 ## Public interface
 
-- `wireshark-dumpcap` 0.3.1 is find-only and optional in the Wireshark pack, with the skill
+- `wireshark-dumpcap` 0.3.2 is find-only and optional in the Wireshark pack, with the skill
   `wireshark-rolling-capture`. Discovery probes Dumpcap 4.2 or later and lists local devices; `activity`
   runs `dumpcap -S -M` for a few seconds (`ProgramRunner.captureOutput` with `stopAfterMs`) and returns the
   last packet and drop counts per interface. The prepared Start tool selects the interface by exact ID, then
@@ -114,8 +114,8 @@ device commands follow their own program risk and approval rules.
   VERA, and TShark's own refusal comes back as `field_unavailable` or `invalid_filter` with its reason.
   `frame` reads any frame number directly and returns with `tree`/`bytes` the `-V` tree (12,000 chars) and
   `-x` dump (6,000 chars). `scanFrom` moves the 50,000-frame scan window (`coverage.scanFrom`), so
-  `numbers()` reads frames after a start. A capture that is only read may be `analysisBytes` (512 MiB);
-  import and the capture-file operations keep `captureBytes` (64 MiB). An operation has 120 s.
+  `numbers()` reads frames after a start. A capture that an analysis reads may be `analysisBytes` (512 MiB);
+  import, `compare`, `verify_reference` and the capture-file operations keep `captureBytes` (64 MiB). An operation has 120 s.
   The model reads a packet page compact (`model-output.ts` `compactPackets`): `columns` once and `rows`
   (frame, time, bytes, optional captured and interface, ref, the fields as text, list or null, optional
   cut); the retained tool record keeps whole packets and `citations.ts` `rowFrames` resolves a cited ref
@@ -250,13 +250,13 @@ device commands follow their own program risk and approval rules.
   user's Wireshark profile and its extensions.
 
 - The typed host isolates personal configuration and plugin/extension directories, disables name
-  resolution (`-n`), and restricts output to the selected fields and Decode As to TCP/UDP port
-  selectors. A display filter is any single line up to 1,024 characters that TShark accepts.
+  resolution (`-n`), restricts Decode As to TCP/UDP port selectors, and returns the selected fields plus, when asked, the tree or
+  bytes of a frame or the payload of a followed stream. A display filter is any single line up to 1,024 characters that TShark accepts.
   Packet field values are untrusted. The compact model rendering preserves structured coverage and pagination.
 - Typed operations snapshot ordinary confined files. Query cursors bind the exact file, tool
   version, profile, filter, fields and query bounds. Coverage describes the scan and the remaining
-  matching range after the cursor. Limits are 512 MiB for a capture that is only read (64 MiB for
-  import and derived captures), 50,000 scan frames per window, 50 rows per page and a 120-second
+  matching range after the cursor. Limits are 512 MiB for a capture that an analysis reads (64 MiB for
+  import, `compare`, `verify_reference`, `file_metadata` and derived captures), 50,000 scan frames per window, 50 rows per page and a 120-second
   deadline. Import requires full validation and verified same-directory
   staging, with 32 files and 256 MiB per workbench.
 - Capture-file derivation preserves source bytes. The host checks packet hashes, link types,
@@ -267,10 +267,11 @@ device commands follow their own program risk and approval rules.
   inert data and reports partial protocol coverage.
   PCAPNG block kinds that may add unindexed native-visible frames produce a diagnostic
   before publication.
-- Traffic cursors bind the selection, filter, window, dissection preferences, capture and page size.
+- Traffic cursors bind the selection, filter, window, dissection preferences, capture and scan limit.
   The host bounds aggregate groups, intervals, native field and follow text, and returned evidence.
   TShark follows the scanned prefix and VERA selects records by source frame. TCP loss and checksum
-  markers are observations at saved capture points. Expert messages and stream payload stay local.
+  markers are observations at saved capture points. Statistics count Expert severities and
+  groups without the message text; a followed stream returns payload only with `payload: text|hex`, the first 512 bytes per record.
 - Automotive Ethernet cursors bind the profile, declared selectors, native version/preferences,
   capture and page bounds. The parser retains numeric fields and native node references only.
   Unreported drop counts and timestamp synchronization remain unknown.
@@ -286,15 +287,15 @@ device commands follow their own program risk and approval rules.
 | CAN commands, listen-only map, driver hints | `plugins/can-python/scripts/can_bus.py`, `plugin.yaml` | `can.test.ts` matrix, fake python-can script cases, gate; `VERA_CAN_UV` real udp_multicast acceptance |
 | DBC decoding or cantools rules | `plugins/can-dbc/` | `can.test.ts`; fixtures `tests/fixtures/can/` |
 | tshark roles, rules, find list or skills | `plugins/wireshark-tshark/`, `shared/src/tshark-options.ts` | `wireshark-tshark.test.ts` (matrix, fake find roots, real-TShark replay; skips without tshark) |
-| Typed capture evidence and managed files | `shared/src/wireshark.ts`, `core/src/wireshark/` | Typed replay in `wireshark-tshark.test.ts`, storage boundary tests in `core/src/wireshark/storage.test.ts` |
-| Bounded live acquisition | `plugins/wireshark-dumpcap/`, `core/src/tools/wireshark-live.ts`, `core/src/wireshark/live-*.ts` | `live-session.test.ts`, `wireshark-dumpcap.test.ts`, explicit isolated native loopback |
-| Capture metadata, derivation, cleanup and exports | `shared/src/wireshark-files.ts`, `core/src/wireshark/capture-file*.ts` | Focused native capture-file replay, including boundary refusals, in `wireshark-tshark.test.ts` |
-| Traffic statistics, Expert Info and followed streams | `shared/src/wireshark-traffic.ts`, `core/src/wireshark/traffic-analysis.ts` | Native statistics and tap reconciliation in `wireshark-tshark.test.ts`, native output rejection in `traffic-native.test.ts` |
-| Automotive Ethernet profiles | `shared/src/wireshark-automotive.ts`, `core/src/wireshark/automotive*.ts` | Windows or Linux offline replay in `wireshark-tshark.test.ts`, native output boundary in `automotive-native.test.ts` |
-| General networking profiles | `shared/src/wireshark-networking.ts`, `core/src/wireshark/network-*.ts` | Networking replay in `wireshark-tshark.test.ts` and native diagnostics in `traffic-native.test.ts` |
-| Saved media profiles and RTP | `shared/src/wireshark-media.ts`, `core/src/wireshark/media*.ts` | Native media replay, Desktop preparation and missing-field diagnostics |
-| Compare saved captures | `shared/src/wireshark-comparison.ts`, `core/src/wireshark/comparison*.ts` | Saved capture comparison replay in `wireshark-tshark.test.ts` with exact citation and report checks |
-| Firmware and UART hexdump import | `shared/src/wireshark-files.ts`, `core/src/wireshark/hexdump-parser.ts`, `capture-hexdump.ts`, `storage.ts` | Native Text2pcap and TShark replay in `wireshark-tshark.test.ts` and grouped storage in `storage.test.ts` |
+| Typed capture evidence and managed files | `shared/src/wireshark.ts`, `plugins/wireshark-tshark/src/` | Typed replay in `wireshark-tshark.test.ts`, storage boundary tests in `plugins/wireshark-tshark/src/storage.test.ts` |
+| Bounded live acquisition | `plugins/wireshark-dumpcap/`, its `src/tool.ts` and `src/live-*.ts` | `live-session.test.ts`, `wireshark-dumpcap.test.ts`, explicit isolated native loopback |
+| Capture metadata, derivation, cleanup and exports | `shared/src/wireshark-files.ts`, `plugins/wireshark-tshark/src/capture-file*.ts` | Focused native capture-file replay, including boundary refusals, in `wireshark-tshark.test.ts` |
+| Traffic statistics, Expert Info and followed streams | `shared/src/wireshark-traffic.ts`, `plugins/wireshark-tshark/src/traffic-analysis.ts` | Native statistics and tap reconciliation in `wireshark-tshark.test.ts`, native output rejection in `traffic-native.test.ts` |
+| Automotive Ethernet profiles | `shared/src/wireshark-automotive.ts`, `plugins/wireshark-tshark/src/automotive*.ts` | Windows or Linux offline replay in `wireshark-tshark.test.ts`, native output boundary in `automotive-native.test.ts` |
+| General networking profiles | `shared/src/wireshark-networking.ts`, `plugins/wireshark-tshark/src/network-*.ts` | Networking replay in `wireshark-tshark.test.ts` and native diagnostics in `traffic-native.test.ts` |
+| Saved media profiles and RTP | `shared/src/wireshark-media.ts`, `plugins/wireshark-tshark/src/media*.ts` | Native media replay, Desktop preparation and missing-field diagnostics |
+| Compare saved captures | `shared/src/wireshark-comparison.ts`, `plugins/wireshark-tshark/src/comparison*.ts` | Saved capture comparison replay in `wireshark-tshark.test.ts` with exact citation and report checks |
+| Firmware and UART hexdump import | `shared/src/wireshark-files.ts`, `plugins/wireshark-tshark/src/hexdump-parser.ts`, `capture-hexdump.ts`, `storage.ts` | Native Text2pcap and TShark replay in `wireshark-tshark.test.ts` and grouped storage in `storage.test.ts` |
 | A new TShark release | re-measure option arity with `tshark -r <file> -<letter>`, then `tshark-options.ts` | "classifies parsed tshark option roles" |
 
 ## Key behaviors
@@ -311,7 +312,7 @@ device commands follow their own program risk and approval rules.
 - `REQ-PLAT-e0466566` — real adapter and Linux vcan0 acceptance (pending hardware/host).
 
 - `REQ-FUNC-3a49793a` / `REQ-REL-0cc3c9ba` — find-only TShark discovery with version, missing hint and no download.
-- `REQ-SEC-3fa7a69c` / `REQ-SEC-4e0621b6` — tshark option-role risk; a Lua script asks (device-write), -A credentials blocked.
+- `REQ-SEC-3fa7a69c` / `REQ-SEC-4e0621b6` — tshark option-role risk; a Lua script asks (device-write), -A credentials classify as a live capture (device-read).
 - `REQ-UX-c68ec8b8` / `REQ-TEST-1fbadc3c` — analysis/capture skills; real-TShark replay of the sample capture.
 - `REQ-PLAT-0b1587fd` — approved bounded live capture (opt-in loopback test; Windows run, Linux pending).
 - `REQ-PLAT-c2323ad5` — capture-file analysis on Linux x64 (manual, pending a Linux host with tshark).
@@ -346,8 +347,8 @@ device commands follow their own program risk and approval rules.
 - `05_Software/src/libraries/shared/src/tshark-options.ts` — tshark role projection for rules only.
 - `05_Software/src/libraries/shared/src/wireshark.ts`, `wireshark-traffic.ts`, `wireshark-automotive.ts` —
   typed inputs, capture and frame evidence.
-- `05_Software/src/libraries/core/src/wireshark/` — native dissection, reference verification,
-  managed storage and citation locators.
+- `05_Software/plugins/wireshark-tshark/src/` — native dissection, reference verification and
+  managed storage; `05_Software/src/libraries/core/src/wireshark/citations.ts` — citation locators.
 - `05_Software/tests/plugins/wireshark-tshark.test.ts`, `tests/fixtures/wireshark-tshark/` — risk matrix,
   find/hint with a fake host, generated CoAP/Modbus, traffic/diagnostic and Automotive Ethernet
   captures and native TShark replay. The Automotive Ethernet fixture generator is under `tests/support/`.

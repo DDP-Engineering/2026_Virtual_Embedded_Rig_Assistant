@@ -3,12 +3,12 @@
 ## Routing
 
 Select for package/test-package commands, model asset delivery, ASAR native paths, NSIS/portable ZIP/AppImage/deb
-budgets and packaged SQLite/embedding probes. Start at `02_Tools/release/package.mjs`;
+artifacts, their size measurements and packaged SQLite/embedding probes. Start at `02_Tools/release/package.mjs`;
 focused tests are `tests/packaging/packaging.test.ts and tests/tooling/build-mode.test.ts` and
 `src/apps/desktop/src/main/packaging/sqlite-probe.test.ts`. General workspace/compiler behavior belongs
 to [software-tooling](software-tooling.md); window/security lifecycle belongs to [desktop-shell](desktop-shell.md).
 
-[Verification fixtures](demo-onboarding.md) routes the fictional corpus used by tests/evaluation/smoke; only real model/runtime resources enter the application payload.
+[Verification fixtures](demo-onboarding.md) routes the fictional corpus used by evaluators/smoke and tests/packaging/smoke; only real model/runtime resources enter the application payload.
 
 ## Purpose and boundaries
 
@@ -169,7 +169,7 @@ no signing label.
 |---|---|---|
 | Model delivery/pins | `src/models/<model-id>/model-manifest.json`, `prepare-model.mjs` | packaging manifest, asset and staging tests; actual online and offline verification |
 | uv delivery/pins | `src/uv/uv-manifest.json`, `prepare-uv.mjs`, `stageUv` in `package.mjs` | `tests/packaging/packaging.test.ts` (prepare and stage uv) |
-| Native collection/budget | `package.mjs`, `electron-builder.yml` | packaging budget/ASAR tests, native OS artifact inspections |
+| Native collection/size measurement | `package.mjs`, `electron-builder.yml` | packaging measurement/ASAR tests, native OS artifact inspections |
 | SQLite SQL/fallback | `main/packaging/sqlite-probe.ts` | real SQLite test, packaged probe |
 | Embedding lifecycle | `embedding-worker.ts`, `probe.ts` | actual packaged offline worker, build-mode exclusion |
 | VM evidence | `02_Tools/release/probe-*-offline.*`, `probe-windows-sandbox.ps1` | real VM hashes, adapters/routes and process results |
@@ -177,7 +177,7 @@ no signing label.
 ## Key behaviors
 
 - `REQ-PLAT-e5a51348` — pinned local native CPU/model/PDF closure.
-- `REQ-PLAT-03f3a066` — distribution targets, portable layout, exact hashes and installer budget.
+- `REQ-PLAT-03f3a066` — distribution targets, portable layout, exact hashes and size measurements.
 - `REQ-SEC-c11e9859` — safe complete prepack payload and sanitized failures.
 - `REQ-PLAT-a68b2d5b` — conditional signing and immutable localized identity.
 - `REQ-TEST-0b2884f2` — complete release hook exclusion and actual hostile-env launch boundary.

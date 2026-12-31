@@ -7,7 +7,7 @@ invalid data. Section 9 holds facts observed on the real tools.
 
 | Program | Install | Role |
 |---|---|---|
-| `platformio` | `script: scripts/pio_tool.py` (PEP 723) | tools, inspect-project, inspect-environments, prepare-packages, build, artifacts, test-host, test-device, test-run, clean |
+| `platformio` | `script: scripts/pio_tool.py` (PEP 723) | tools, inspect-project, inspect-environments, boards, prepare-packages, build, artifacts, size, test-host, test-device, test-run, clean |
 | `platformio-upload` | `script: scripts/pio_upload.py` (PEP 723), `resources {option: --probe, kinds: [probe]}` | tools, upload, release |
 
 - Both scripts pin PlatformIO Core `6.2.0` and its whole dependency closure exactly. PlatformIO runs as
@@ -58,7 +58,7 @@ A UTF-8 JSON file in the workbench (at most 64 KiB), named by `--request`. Unkno
 ## 3 Operations
 
 `platformio <op> [options]`; each writes one run folder `embedded-lab-results/<run-id>/` (exclusive creation,
-`--results-dir` to change the parent) except `tools`, the two inspections (stdout JSON only) and refusals.
+`--results-dir` to change the parent) except `tools`, the two inspections, `boards` and `size` (stdout JSON only) and refusals.
 
 | Operation | Options | Effect |
 |---|---|---|
@@ -75,7 +75,7 @@ A UTF-8 JSON file in the workbench (at most 64 KiB), named by `--request`. Unkno
 | `test-run` | `--test-device RUN --suite S --evidence RUN` | verdict of a test-device suite from a LAB-06 renode run or a LAB-03 HIL run of the same ELF |
 | `clean` | `--request R` | deletes `buildDir/build`, `buildDir/test-host`, `buildDir/test-device` when the marker is valid |
 
-`platformio-upload upload --request R --build RUN --probe ALIAS --firmware-effect none|actuates` uploads the owned
+`platformio-upload upload --request R --build RUN (--probe ALIAS | --port PORT) --firmware-effect none|actuates` uploads the owned
 build of RUN through PlatformIO's `nobuild` and `upload` targets; `release --probe ALIAS` is VERA's cleanup (no I/O,
 physical `unknown`); `tools` reports the helper and PlatformIO versions.
 
@@ -97,7 +97,7 @@ the effective values of the selected environment (all environments for inspect-p
 | `library-limit` | more than 256 library folders in one of those folders | no |
 | `scons-variable` | a `$` in an effective `extra_scripts` or `lib_extra_dirs` entry or a library `build.extraScript` (SCons expands it after the preflight) | no |
 | `scons-expression` | a `$` substitution SCons would evaluate as Python in any effective environment or `[platformio]` value or library `build` field: anything but `$$`, `$(`, `$)`, `$NAME` or `${NAME}` with a plain name (`${len('x')}`, `$NAME.attr`) | no |
-| `custom-test-runner` | `test_framework = custom` or a `test_custom_runner.py` under `test_dir` | yes (the runner file) |
+| `custom-test-runner` | `test_framework = custom`, or a `test_custom_runner.py` under `test_dir` | the runner file only; the finding of `test_framework = custom` names no file and always refuses |
 | `local-board` | a `boards_dir` JSON for the environment's board | yes (the board file) |
 | `testing-command` | `test_testing_command` | no |
 | `shell-flag` | a value item beginning with `!` - raw items split as PlatformIO splits them (by line, else by `, `) and every effective item after interpolation; also library `build.flags/srcFlags/unflags` (SCons runs it through the shell) | no |
@@ -128,7 +128,7 @@ environment is not approved. A parse error is code `input`.
 
 ## 5 Process environment
 
-PlatformIO gets: the system variables (`SYSTEMROOT`, `WINDIR`, `TEMP`, `TMP`, `HOME`, `USERPROFILE`, `LOCALAPPDATA`,
+PlatformIO gets: the system variables (`SYSTEMROOT`, `WINDIR`, `TEMP`, `TMP`, `TMPDIR`, `HOME`, `USERPROFILE`, `LOCALAPPDATA`,
 `APPDATA`, `PROGRAMDATA`, `PATHEXT`, `COMSPEC`, `LANG`, `LC_ALL`, `NUMBER_OF_PROCESSORS`, `PROCESSOR_ARCHITECTURE`),
 `PATH` = [hostToolchain] + the helper's Python folder + the system folders, `PLATFORMIO_CORE_DIR`,
 `PLATFORMIO_WORKSPACE_DIR` (= `buildDir/<family>`), `PLATFORMIO_LIBDEPS_DIR` (= `buildDir/libdeps`),
@@ -153,7 +153,7 @@ otherwise code `packages-missing`. Packages the platform's own code adds are gua
 ## 6 Owned build folder
 
 `buildDir` holds `.vera-platformio-build.json` = `{format: 1, kind: "platformio-build-dir", fingerprint, project,
-environment, core, created, runId, runs: {build|test-host|test-device: {runId, status, updated}}}`; `fingerprint` =
+environment, core, created, runId, runs: {prepare|build|test-host|test-device: {runId, status, updated}}}` (`build` adds `elf` and `usage`); `fingerprint` =
 SHA-256 of `{project, environment, core}` (resolved paths). Families `build`, `test-host`, `test-device` use
 `buildDir/<family>` as PlatformIO's workspace (build output in `buildDir/<family>/build/ENV/`); `buildDir/libdeps`
 is shared and written only by prepare-packages.
@@ -181,7 +181,7 @@ marker for `artifacts`), limits: {flash, ram} (the board's), elf: {machine, entr
 diagnostics [{file, line, message, log, logLine}], findings, steps [{name, command, cwd, exit, log, seconds}],
 tests [{suite, status, cases: [{name, status, file, line, message}]}]`.
 
-Statuses: build pass only with exit 0 and an ELF; test-host per case `PASSED/FAILED/SKIPPED/ERRORED` ->
+Statuses: build pass only with exit 0 and an ELF (for `native` the program); test-host per case `PASSED/FAILED/SKIPPED/ERRORED` ->
 `pass/fail/skipped/error`, run fail > error > incomplete (any skipped or no case) > pass; test-device `incomplete`
 code `build-only` (exit 0), each suite `built` with its ELF and no case reported; test-run from a renode-sim (`renode-result`) or HIL
 (`hil-test-result`) run whose `firmware.sha256` equals the suite ELF: Unity lines `<file>:<line>:<case>:PASS|FAIL[:
@@ -216,8 +216,8 @@ extraction) and the LAB-06 Renode 1.17.0:
   framework-cmsis 2.50501.200527 (CMSIS 5.5.1), framework-cmsis-stm32f4 2.6.11, tool-ldscripts-ststm32 0.3.0,
   tool-scons 4.41101.0 and Unity 2.6.1 in about 60 s; for `native` the platform native 1.2.1. platformio.ini
   unchanged. Unity 2.6.1's library.json declares `build.extraScript: platformio-build.py` (SHA-256
-  64758324...a3d4; it only adds UNITY_INCLUDE_CONFIG_H and the unity_config.h folder), so every operation of a project
-  with tests needs that approval.
+  64758324...a3d4; it only adds UNITY_INCLUDE_CONFIG_H and the unity_config.h folder), and the
+  preflight recognizes it by this hash (below).
 - `pio run` of a project with `test_*` suites adds Unity to the build's dependencies and, with an empty libdeps,
   installed it from PlatformIO's own registry and download caches (`<core>/.cache/http`, `/downloads`) although
   the proxy was closed. Hence the test framework is required whenever suites exist and offline runs set

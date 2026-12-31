@@ -23,7 +23,7 @@ Core owns project metadata under .vera: workbench.yaml, WORKBENCH.md, optional .
 
 Core owns the folder lifecycle, identity, YAML validation, runtime lock, pinned context and common
 ignore/completion policy. Main supplies process liveness, version, clock, token, settings and atomic
-file/event ports. Renderer displays Welcome, pinned editor and session workbench switching through validated IPC; config.get adds optional folder/readOnly metadata for reload. Mock
+file/event ports. Renderer displays New Workbench, the workbench editor and session workbench switching through validated IPC; config.get adds optional folder/readOnly metadata for reload. Mock
 mode offers empty, missing, read-only and warning fixtures. The creation page, the editor page and the
 sidebar are described in [workbench editor](workbench-editor.md).
 
@@ -52,12 +52,12 @@ a workbench keeps only these entries under `<root>/.vera/`:
 | `artifacts/<session-id>/` | Session [artifacts](artifacts.md) |
 | `attachments/<session-id>/` | Images attached in the composer |
 | `downloads/<id>/` | [PDF downloads](pdf-downloads.md) |
-| `runs/<run-id>.log`, `.json` | Program run logs and records; the newest 200 are kept ([plugin runner](plugins-runner.md)) |
-| `captures/` | Managed Wireshark captures with lineage and provenance files (core `wireshark/storage.ts`, [agent tools](agent-tools.md)); PathGuard excludes it from agent file tools |
+| `runs/<run-id>.log`, `.json` | Program run logs and records; the newest Run logs kept (200 by default) are kept ([plugin runner](plugins-runner.md)) |
+| `captures/` | Managed Wireshark captures with lineage and provenance files (`05_Software/plugins/wireshark-tshark/src/storage.ts`, [agent tools](agent-tools.md)); PathGuard excludes it from agent file tools |
 
 Workbench.yaml keys beyond those in Public interface: `skills.disabled` and `tools.disabled` (names
-hidden from this workbench); `interface.right_panel_tabs`, an ordered unique list of `context`, `docs`,
-`changes`, `artifacts`, `plan`, `bookmarks`, `runs`, `terminal` (default all but `bookmarks`);
+hidden from this workbench); `interface.right_panel_tabs`, an ordered unique list of `docs`,
+`changes`, `plan`, `bookmarks`, `runs`, `terminal`, `context` (default `docs`, `changes`, `plan`, `terminal`);
 `interface.git_status` ([Files Git status](files-git-status.md)); `agent.prompt_role` (one role ID or `none`; `resolvePromptRoles` returns [] or [role] and, while absent, reads the older `agent.prompt_profile`: `core` = no role, `policy` or absent = electronics; REQ-DATA-4e15c1c3, REQ-DATA-975621a4); `agent.environment_context` (boolean, absent = on; `resolveEnvironmentContext`; REQ-DATA-27aa1ed7); `agent.permission_mode` (default `ask`)
 and `agent.model` (`null` or `"<providerId>/<modelId>"`); optional `interactive_browser` ([browser runtime](browser-runtime.md)); optional `advanced`, workbench overrides of the Advanced settings whose scopes include `workbench` (shared advanced-settings.ts, [application data](app-data.md)). Only `format`, `id` and `name` (1-80 characters
 after trimming) are required; every block has its schema default.
@@ -89,8 +89,8 @@ after trimming) are required; every block has its schema default.
 
 - plugins.enabled (default []) is the opt-in list of [plugins](plugins-store.md) for this workbench; togglePlugin writes it
   on the write queue like toggleSkill. Both accept a caller's selection guard after reading the current file
-  inside that queue. enabledPlugins reads the current config, and ids that are not installed under
-  <userData>/plugins are UNKNOWN_NAME warnings.
+  inside that queue. enabledPlugins reads the current config, and ids that are installed neither under
+  <userData>/plugins nor in this workbench's .vera/plugins are UNKNOWN_NAME warnings.
 
 - skillCatalog/listSkills/openSkill/saveSkill/toggleSkill admit [skills](skills.md)
   operations against current workbench ID, folder, database lifetime and token. Source

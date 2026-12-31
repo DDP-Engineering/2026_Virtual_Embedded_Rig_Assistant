@@ -15,7 +15,7 @@ only variable parts are validated paths, sizes and data written with `repr`. It 
 stdout. Exit codes: 0 status `pass`; 1 `fail`; 2 `blocked` (refused before the board's file system or code was
 touched; `errors[]` say why); 3 `incomplete` or `error`.
 
-There is no REPL, `connect`, `exec`, `eval`, `mount` or firmware operation; an unknown operation or option is
+There is no REPL, `connect`, `exec`, `eval` or `mount` operation, and the only firmware operation is `flash-uf2`; an unknown operation or option is
 `blocked` with code `arguments`. No argument is executed as code: `run-file`, `deploy-file` and `deploy-files` take
 workbench files; `install-package` takes micropython-lib package names and writes only the files their index lists.
 
@@ -35,6 +35,7 @@ workbench files; `install-package` takes micropython-lib package names and write
 | `capture-output` | device options, `--duration 1..600` | none, or interrupt and soft reset with `--restart` | yes, `output.txt` |
 | `reset` | device options, `--mode soft\|hard` | restarts the board | yes |
 | `report` | `--run DIR [--run DIR]... [--title TEXT]` | none | yes, `report.md` |
+| `flash-uf2` | `--source FILE [--port PORT --identity KEY] [--baud 9600..2000000, default 115200] [--timeout 5..300, default 60]` | restarts into BOOTSEL, replaces the firmware | yes |
 
 Device options: `--port PORT --identity KEY` (both required), `--restart` (identify, files, read-file, deploy-file,
 deploy-files, remove-file, install-package, run-file, capture-output: after the operation, a soft reset from the normal REPL so boot.py and main.py run again),
@@ -169,9 +170,23 @@ Ctrl-D (restart confirmed by `soft reboot`). `reset --mode soft` checks the firm
 polls the port list every 0.5 s for up to 15 s for the same identity: `port {address, identity, stable, after}`, or
 `error port-lost`.
 
+### flash-uf2
+
+`--source` is a UF2 file of at most 32 MiB; `--port` and `--identity` are given together, or neither for a board
+already in BOOTSEL. Every 512-byte block needs the UF2 magics and at most 476 data bytes (`uf2-invalid`) and an RP2040
+(0xe48bff56) or RP2350 (0xe48bff57, 59, 5a, 5b) family that the bootloader drive's `INFO_UF2.TXT` chip accepts
+(`uf2-family`). `bootsel` says how the drive appeared: `already` mounted, `machine.bootloader` (a port with
+2e8a:0005) or `1200-baud` (a touch of any other port). No drive is `blocked no-bootloader` without a port and `error
+no-bootloader` after `--timeout` seconds with one; more than one is `blocked several-bootloaders`.
+
+The file is copied to `VERA.UF2` on the drive; a copy that stops early is `fail copy-failed`. The helper then waits up
+to `--timeout` seconds for an RP2 serial port, else `incomplete no-port`. The document has `uf2 {blocks, families, size,
+sha256}`, `drive {root, chip, info}`, `copied`, `after {address, identity, vid, pid, description}`, `firmwareKind`
+(`micropython`, `circuitpython`, `other`) and `physical: unknown`.
+
 ### Documents
 
-Common fields: `format: 1`, `kind: "micropython-tool-result"`, `tool: "micropython-tool 1.0.0"`, `operation`, `runId`,
+Common fields: `format: 1`, `kind: "micropython-tool-result"`, `tool: "micropython-tool 0.4.0"`, `operation`, `runId`,
 `startedAt`, `finishedAt`, `status` (`pass`, `fail`, `incomplete`, `blocked`, `error`), `errors [{code, message}]`,
 `warnings`, and for device operations `port {address, identity, stable}`, `firmware`, `application`. Run folders hold
 `result.json` and `report.md`; `resultPath` names the run folder's result.json (paths in documents are relative to the working directory); stdout repeats the document with long lists cut to 11 000 UTF-16 units
@@ -189,4 +204,4 @@ through a temporary file and say which hash it compared. MicroPython 1.22 is a m
 ## Open decisions
 
 - Rename semantics per port and file system are probed per deploy, not tabulated.
-- Real boards and native Ubuntu are unverified until a board is connected.
+- Native Ubuntu is unverified.

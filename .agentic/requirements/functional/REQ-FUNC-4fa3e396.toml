@@ -6,7 +6,7 @@ title = "Name the help tool in the system prompt for questions about VERA"
 
 status = "active"
 
-requirement = """Where the session offers the help tool, the system prompt shall direct the agent to read VERA's help with the help tool for questions about VERA itself and to cite the returned help: ref."""
+requirement = """Where the session offers the help tool, the system prompt shall direct the agent to read VERA's help with the help tool for questions about VERA itself and, with the Electronics assistant role or a custom role based on it, to cite the returned help: ref."""
 
 verification = """Prompt test: with help the rules contain the help-tool rule; without help the prompt is unchanged."""
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-12-31

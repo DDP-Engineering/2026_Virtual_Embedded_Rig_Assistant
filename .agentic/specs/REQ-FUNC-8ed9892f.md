@@ -18,8 +18,8 @@ directory. Symlinks, extra entries and length or hash mismatches make it unavail
   time. Byte progress reflects streamed artifacts. Known insufficient space, HTTP/network errors,
   integrity errors and other storage errors yield an explicit retryable failure.
 - The host rechecks the staged bytes and inventory before renaming the staging directory to
-  the installed name. Cancellation before publication discards staging. Startup cleans abandoned
-  staging. Verified installed models remain available offline.
+  the installed name. Cancellation before publication discards staging. Startup deletes
+  staging older than seven days and keeps newer staging for the next download. Verified installed models remain available offline.
 - `dictation.installFile` installs a model from a user-picked ZIP through the same queue, busy rules,
   space check, staging and verification, with no network request; a closed picker starts nothing.
 - Only a verified installed model can be selected. A stored selection is effective while its files

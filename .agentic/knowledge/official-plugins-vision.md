@@ -19,7 +19,7 @@ numpy 2.5.5): declarative inspection recipes, planar measurements in millimetres
 dataset evaluation with false-accept/false-reject rates, the test-reuse flag and run comparison; skill
 visual-inspection. Start at `05_Software/plugins/vision-inspection/plugin.yaml`, `scripts/vision_inspect.py` and
 `scripts/vision_inspection/` (cli.py, recipe.py checks and resolution, plane.py mapping and chessboard orientation,
-measure.py segmentation and measures, evaluate.py one image, overlay.py, dataset.py, stats.py, compare.py, report.py)
+measure.py segmentation and measures, evaluate.py one image, overlay.py, dataset.py, labelled.py, compare.py, report.py)
 with spec `.agentic/specs/REQ-DATA-945323e2.md`; tests `05_Software/tests/plugins/vision-inspection.test.ts` with
 `tests/support/render-inspection-parts.py`. `calib.py`, `images.py`, `workspace.py` and `errors.py` are byte-identical
 in both vision plugins (vision-inspection.test.ts compares them).
@@ -123,8 +123,8 @@ not train, download models, load custom operators or deploy to a target device.
   InferenceSession on `CPUExecutionProvider`, no custom operator library. The spec's preprocessing is crop, colour,
   area resize, scale, mean/std, layout; verdict unknown below `minConfidence` (REQ-SEC-1fce3c52, REQ-FUNC-329965f9,
   REQ-FUNC-8c467cb5, REQ-SEC-415733ac).
-- `quantize` never reads the test split: it calibrates on the even tune images and compares baseline and candidate on
-  the odd ones; the candidate stays in the run folder. Benchmarks separate engine time from decode+preprocess+run and
+- `quantize` never reads the test split: with `--method static` (default) it calibrates on every other tune image and
+  compares baseline and candidate on the rest, with `dynamic` it compares on all tune images; the candidate stays in the run folder. Benchmarks separate engine time from decode+preprocess+run and
   note that they describe the host (REQ-FUNC-fce55c9f, REQ-FUNC-58a50f3c).
 - Dataset rates: positive = defect, false accept = defect judged pass, false reject = good judged fail, unknown its own
   column; Wilson 95 % intervals; `test-reused` when the results folder holds a run of the same test images (`testSet`

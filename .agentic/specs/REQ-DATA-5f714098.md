@@ -7,7 +7,7 @@ and leases `.agentic/specs/REQ-DATA-f2cbfc23.md`; scpi results `.agentic/specs/R
 ## 1 Entry points
 
 The `hil-testing` plugin declares program `hil` with the manifest program field `plan: hil`. For such a program VERA
-core handles two operations itself instead of starting the executable:
+core hands two operations to the plugin's own module (`prepareProgram` in `src/index.ts`) instead of starting the executable:
 
 | Call (`run_program`) | Effect | Risk |
 |---|---|---|
@@ -19,8 +19,8 @@ DIR` (section 8). `<plan>` is exactly one further argument, resolved relative to
 (`program_output`, `program_stop`), like any run_program call.
 
 `hil check` answers exit 0 with the expansion, or exit 2 with `{"format": 1, "kind": "hil-plan-check", "valid": false,
-"problems": [{"path": "steps.2.with.port", "message": "..."}]}`. `hil run` refuses the call with the first problem's
-message (no approval, nothing written).
+"problems": [{"path": "steps.2.with.port", "message": "..."}]}`. `hil run` refuses the call with the path and
+message of every problem (no approval, nothing written).
 
 ## 2 Plan (format 1)
 
@@ -81,13 +81,13 @@ Step fields: `id`, `use` (a registered adapter, section 3), `phase` (`setup` or 
 have none), `with` (the adapter's parameters, strict), `timeout` (1-3600 s, at most the operation's cap), `retries`
 (0-5, repeatable adapters only), `repeat` (1-100, repeatable adapters only), `background` (true, background-capable
 adapters only, not in `cleanup`), `expect` (a JavaScript regular expression of at most 256 characters, refused at compilation when invalid, tested, flag `m`, against
-the last 12 000 characters of the step's output; at most 100 ms per test), `skip` (1-200 characters: a voluntary skip
+the step's output, of which the beginning and the end are kept when it is longer than 12 000 characters (three eighths of the `toolResultChars` setting, 32 000 by default); at most 100 ms per test), `skip` (1-200 characters: a voluntary skip
 with its reason; the step is compiled and shown, never run). The plan needs at least one `test` step. The total of
 `repeat x (1 + retries)` over all steps is at most 256.
 
 ## 3 Adapters
 
-A registry in core (`registerHilAdapter`); later plans add registrations. An adapter names the plugin program it runs
+A registry in the plugin's `src/adapters.ts` (`registerHilAdapter`); later plans add registrations. An adapter names the plugin program it runs
 (declared by an enabled plugin), its parameters, the argument list it builds, and flags: `repeatable`,
 `background`, `flashes` (writes the declared firmware), `resets` (starts the firmware). It never chooses a risk: the
 program's own manifest rules classify the built command line.
@@ -102,7 +102,7 @@ program's own manifest rules classify the built command line.
 | `esptool.flash` | `esptool --chip C --port P write-flash A <firmware>` (format `bin`) | port, chip | flashes, resets |
 | `esptool.verify` | `esptool --chip C --port P verify-flash A <firmware>` (format `bin`) | port, chip | repeatable, resets |
 | `serial.capture` | `serial capture --port P --baud B --duration D [--until R] [--reset]` | port, baud, duration, until?, reset? | repeatable (not with reset), background, resets with reset |
-| `serial.send` | `serial send --port P --baud B --text T --eol E --duration D [--until R]` | port, baud, text, eol?, duration, until? | repeatable |
+| `serial.send` | `serial send --port P --baud B --duration D --text T --eol E [--until R]` | port, baud, text, eol?, duration, until? | repeatable |
 | `micropython.run` | `micropython-tool run-file --port P --identity K --source S --timeout T --results-dir <step folder>` | port, identity, script, timeout? (default 60) | repeatable, resets; exit 1 fail, 2 blocked, 3 incomplete when the JSON status is incomplete, else error |
 | `scpi.identify`, `scpi.status` | `scpi identify|status --instrument A --results-dir <step folder>` | instrument | repeatable |
 | `scpi.read` | `scpi read --instrument A [--channel CH] --results-dir <step folder>` | instrument, channel? | repeatable |
@@ -110,6 +110,8 @@ program's own manifest rules classify the built command line.
 | `scpi.configure` | `scpi configure --instrument A --set N=V ... --results-dir <step folder>` | instrument, set (1-16 `NAME=VALUE`) | |
 | `scpi.output` | `scpi output --instrument A --channel CH --voltage V --current I --hold S --results-dir <step folder>` | instrument, channel, voltage, current, hold | background |
 | `scpi.close` | `scpi close --instrument A --results-dir <step folder>` | instrument | |
+| `power.identify` | `power-profile identify --meter A --results-dir <step folder>` | meter | repeatable |
+| `power.capture` | `power-profile capture --meter A --duration D --rate R [--current-range X] [--voltage-range X] [--markers m,...] [--condition N=V ...] --firmware <firmware> --results-dir <step folder>` | meter, duration (0.01-3500), rate (1-1000000), currentRange?, voltageRange?, markers? (at most 4 different inputs 0-3), conditions? (at most 16) | repeatable, background, reads the firmware |
 | `lab-validate.compare` | `lab-validate compare --request <step folder>.request.json --results-dir <step folder>` | request (object) | |
 | `await` | no program: waits for an earlier background step | step | |
 
@@ -121,7 +123,7 @@ characters without control characters; eol `crlf`, `lf`, `cr` or `none`; instrum
 
 The `lab-validate.compare` request is a LAB-02 validation request in which each source has either `path` (a shared-policy input
 file or run folder, hashed at compile time; its SHA-256, of the file or of the folder's `result.json`, is written into
-the generated request) or `step` (an earlier `scpi.capture` step; the executor names the capture folder that step's last
+the generated request) or `step` (an earlier `scpi.capture` or `power.capture` step; the executor names the capture folder that step's last
 passing attempt created). The executor writes `<step folder>.request.json` before the step runs; lab-validate itself
 validates the rest of the request at run time.
 
@@ -137,10 +139,10 @@ not awaited before the end of `steps` is allowed (it is stopped before cleanup, 
 (registry identity key, serial port, probe) that a still-running background step uses (no interleaving inside a plan);
 `retries`/`repeat`/`background` on an adapter without the flag; an operation whose rule risk is `blocked`; a flash or
 verify adapter whose format the firmware does not have; a `lab-validate.compare` source naming a step that is not an
-earlier `scpi.capture`.
+earlier `scpi.capture` or `power.capture`.
 
 The expansion (`hil check` exit 0) is `{"format": 1, "kind": "hil-plan-check", "valid": true, "plan": {id, title, path,
-sha256}, "setup": {...}, "firmware": {path, sha256, format, address?}, "risk", "confirm", "trial", "budgetSeconds",
+sha256}, "setup": {...}, "firmware": {path, sha256, format, address?}, "risk", "confirm", "trial", "startsFirmware", "budgetSeconds",
 "cleanupSeconds", "resources": [{"kind": "registry"|"serial"|"probe", "name", "keys"}], "files": [{path, sha256, use}],
 "steps": [op], "cleanup": [op]}` where op is `{id, phase, use, plugin, program, args, risk, notes, files, timeout,
 repeat, retries, background, expect?, skip?}`.
@@ -158,13 +160,13 @@ run_program approval of `hil run <plan>` (mode matrix, trial override, typed con
 - `notes`, in order: the plan line, the setup (board, revision, description, wiring, interlocks, firmware effect and its
   note), the firmware (path, format, SHA-256), the budget and cleanup time, one line per step and per cleanup step
   (`<n> <id> [phase] <risk>: <command line>`, then each rule note of that operation, `retries`/`repeat`/`background`/
-  `skip`), one line per bound file (`File: <path> <sha256> (<use>)`) and one per reserved serial port and probe;
+  `skip`), the report command, one line per bound file (`File: <path> <sha256> (<use>)`) and one per reserved serial port and probe;
 - `plan` (hashed with the request, not shown): the run id, the plan path and hash, the firmware, the budget, every
   compiled operation's full run_program request and the reserved keys.
 
 When the approval is consumed the plan is compiled again with the same run id; any difference (plan bytes, firmware,
 another file a step names, the registry, a plugin's package, an executable) is CONFLICT and nothing runs. Before every
-step operation starts, the plan file, the firmware and that operation's files are hashed again (a cleanup operation re-checks only its own files, so a rebuilt firmware never keeps the bench from being made safe); a difference ends the run
+step operation starts, every file the approval bound (the plan, the firmware and the files of all operations) is hashed again (a cleanup operation re-checks only its own files, so a rebuilt firmware never keeps the bench from being made safe); a difference ends the run
 `error` with problem `changed` before that operation (section 6).
 
 ## 6 Execution
@@ -195,6 +197,7 @@ non-repeatable step runs once; its failure is never retried. Outcome of an attem
 |---|---|---|---|---|
 | serial-monitor | exit 0 | exit 4 (`--until` never matched) | - | any other |
 | scpi | exit 0 | exit 1 | exit 2 | exit 3 or other |
+| power-profile | exit 0 | - | exit 2 | any other; exit 3 is `incomplete` |
 | lab-validate | exit 0 | exit 1 | - | exit 2 (refused request) or other; exit 3 is `incomplete` |
 | probe-rs, esptool | exit 0 | - | - | any other |
 | probe-rs verify | exit 0 and the line `Verification successful` | exit 0 without that line (probe-rs reports a mismatch with exit 0) | - | any other |
@@ -206,7 +209,7 @@ into `fail`. In a test step `blocked` (a refusal before any effect, such as an a
 precondition); an attempt cut by Stop or the budget stays `incomplete`. A refused start is `error` (`changed` for a
 file that changed, `busy` for BUSY). An await that times out stops its background step; both are `incomplete`. `await` takes the
 outcome of the background step it waits for (waiting at most its own `timeout`, else that step's timeout); a background
-step the executor stopped at the end of `steps` is `stopped` and does not count. After a non-pass setup step or any
+step the executor stopped at the end of `steps` is `stopped` and does not count. After a `blocked` setup step or any
 error, the remaining steps are `not-run`; after a `fail` the remaining test steps still run.
 
 Stop (`program_stop`, the Runs tab, session stop, workbench close, app exit or a foreground abort), the budget and a
@@ -241,8 +244,9 @@ starts, never inside `.vera`:
   `steps/<id>/` - the run folders scpi and lab-validate wrote; `steps/<id>.request.json` - generated LAB-02 requests;
 - `report.html`, `report.md`, `junit.xml` - written by `hil report` (section 8) after `done`.
 
-Status precedence: `blocked` (a setup step not passing) > `error` > `fail` > `incomplete` (Stop, budget, an
-`incomplete` attempt, a skipped or not-run test step) > `pass` (every test step passed). A plan never reports `pass`
+Status precedence: `blocked` (a setup step that failed, errored or was blocked) > `error` > `fail` > `incomplete` (Stop, budget, an
+`incomplete` attempt, a skipped or not-run step, no test step that ran to its end) > `pass` (every step passed, a background step
+stopped at the end of `steps` excepted). A plan never reports `pass`
 when a test step did not pass. Device times: `deviceTimes` copies `started`/`ended` from a step folder's `result.json`;
 `correlation` states that an event inside a step is known only within that attempt's `[startT, endT]` window and that
 instrument clocks are not synchronized with the host clock.
@@ -252,11 +256,11 @@ Foreground result of `hil run`: the run_program result with exit code 0 pass, 1 
 
 ## 8 Helper `hil`
 
-Standard-library PEP 723 script `scripts/hil_tool.py` (Python >= 3.11). `hil --version` prints `hil-testing 1.0.0`.
+Standard-library PEP 723 script `scripts/hil_tool.py` (Python >= 3.11). `hil --version` prints `hil-testing <plugin version>`.
 `hil report --run DIR` reads `DIR/result.json` (format 1, kind `hil-test-result`, state `done`) and `events.jsonl`,
 and writes `report.html` (self-contained, escaped text, no script or external resource), `report.md` and `junit.xml`
 (one testsuite for the plan, one testcase per step and cleanup step: `failure` for fail, `error` for error and blocked,
-`skipped` for skipped, not-run and incomplete) with exclusive creation; exit 0 written, 2 refused (missing, malformed,
+`skipped` for skipped, not-run, incomplete, stopped and pending) with exclusive creation; exit 0 written, 2 refused (missing, malformed,
 not done, outside the working directory, a report file already exists). It opens no network connection and starts no
 process.
 

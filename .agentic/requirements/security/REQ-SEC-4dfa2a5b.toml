@@ -2,7 +2,7 @@ schema = 1
 
 id = "REQ-SEC-4dfa2a5b"
 
-title = "Offer the electrical tools only to hosts that enable them, never the change tool read-only"
+title = "Offer each electrical tool only while its plugin's tool module is loaded, never a write tool read-only"
 
 status = "active"
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-12-19
+updated = 2026-12-31

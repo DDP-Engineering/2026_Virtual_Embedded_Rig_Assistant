@@ -4,7 +4,7 @@ id = "REQ-UX-a4269b42"
 
 title = "Distinguish external approval labels and values"
 
-status = "draft"
+status = "active"
 
 requirement = "When external program and shell approval details are displayed, VERA shall visually distinguish field labels from their values."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-25
-updated = 2026-11-25
+updated = 2026-12-31

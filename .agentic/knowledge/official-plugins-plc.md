@@ -36,7 +36,7 @@ helper on plc-tool's two-pump design and the plugin's example plan) and the "plc
 
 ## Purpose and boundaries
 
-`plc-engineering` 0.1.1 (ecosystem `automation`, which also offers the `electrical_model` tools; pack `automation`
+`plc-engineering` 0.1.1 (ecosystem `automation`; pack `automation`
 "PLC and HMI", group "PLC engineering and I/O", default on; activity design; Windows x64 and Linux x64) runs one
 program, `plc-tool` (`scripts/plc_tool.py`, PEP 723, standard library only, no `resources`, timeout 120 s). It turns
 a design request into a vendor-neutral engineering candidate in one run folder of `electrical-automation-results/`.
@@ -57,8 +57,8 @@ installs nothing, starts no service and never adopts an imported copy as the use
 
 `plc-testing` 0.1.1 (ecosystem `automation`; pack `automation` group "PLC application tests", default on; activity
 testing; Windows x64 and Linux x64) runs one program, `plc-test-tool` (`scripts/plc_test_tool.py`, PEP 723, standard
-library only, timeout 3600 s, every form safe, no `resources`). It reads one plc-engineering run folder and never
-contacts a PLC, opens no socket and starts no process. Soft-PLC runs are codesys's `test` (device-write). No
+library only, timeout 3600 s, every form safe, no `resources`). It reads one plc-engineering run folder, or a folder of
+hand-written Structured Text, and never contacts a PLC, opens no socket and starts no process. Soft-PLC runs are codesys's `test` (device-write). No
 TIA Portal, TwinCAT or field-I/O HIL backend yet; they would write the same observations.
 
 ## Public interface
@@ -156,10 +156,10 @@ TIA Portal, TwinCAT or field-I/O HIL backend yet; they would write the same obse
   environment and never a file or stdout (REQ-SEC-0787c32a); a first connection that waits on the CODESYS GUI ends at
   the deadline with the setup hint (REQ-REL-096e9e54).
 - A stop request or the deadline kills CODESYS's process tree (taskkill /T /F) and ends `incomplete`; an interrupted
-  download, start or stop leaves the physical state `unknown` (REQ-REL-2b64df9a).
+  download, start, stop or test leaves the physical state `unknown` (REQ-REL-2b64df9a).
 
 - plc-testing: every refusal precedes the run folder; a set writes only plc-tags.json tags of class DI/AI/SW with an
-  %I or %M address, outputs never (REQ-SEC-8b1b06a1); the prepared plan is re-derived from its plan copy and the
+  %I or %M address or, in a hand-written application, %I/%M globals and globals no POU writes; outputs never (REQ-SEC-8b1b06a1); the prepared plan is re-derived from its plan copy and the
   application before simulate and evaluate and must equal prepared-plan.json, else `plan-stale` (REQ-REL-e5841024).
 - The simulator runs the one PROGRAM per scan on simulated time (TON on that time), each scenario from a cold start;
   a restart keeps the last %I values and resets %M; anything outside the subset (VAR_IN_OUT, VAR_TEMP too) is
@@ -177,7 +177,7 @@ TIA Portal, TwinCAT or field-I/O HIL backend yet; they would write the same obse
 |---|---|---|
 | Request fields, refusals | plc_support/request.py, model.py, spec 2 | plc-engineering.test.ts (refusals) |
 | Reconciliation aspects | reconcile.py, spec 3.1 | plc-engineering.test.ts (reconciliation) |
-| Selection rules, catalog vocabulary | hardware.py, catalog.py, spec 3.2; core electrical/catalog.ts `categoryParameters` | plc-engineering.test.ts (hardware), core catalog tests |
+| Selection rules, catalog vocabulary | hardware.py, catalog.py, spec 3.2; 05_Software/plugins/industrial-catalog/src/catalog.ts `categoryParameters` | plc-engineering.test.ts (hardware), 05_Software/plugins/industrial-catalog/src/catalog.test.ts |
 | Addressing | allocate.py, spec 3.3 | plc-engineering.test.ts (allocation) |
 | Generated ST, new function kind | program.py, analog.py, spec 4 | plc-engineering.test.ts (ST, scaling, clean check) |
 | Static rules, parser subset | stparse.py, stcheck.py, spec 5 | plc-engineering.test.ts (planted errors, unparsed) |

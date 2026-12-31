@@ -1,4 +1,4 @@
-# REQ-DATA-0f9e36a3 — ltspice plugin: the user's LTspice and ltspice-tool 1.0.0
+# REQ-DATA-0f9e36a3 — ltspice plugin: the user's LTspice and ltspice-tool 1.2.0
 
 The official plugin `ltspice` (`05_Software/plugins/ltspice/`) runs reproducible LTspice batch simulations on Windows
 x64 with the user's own LTspice. Program `ltspice` is the engine (found, never downloaded - RULING-001); program
@@ -16,7 +16,7 @@ Windows 11 (2026-11-13, journal TASK-43e9ee14 Frame).
   install for all users from an administrator prompt. Version probe `-version` (prints `26.1.1`), the major version
   must be 26 or newer. Timeout 60 s.
 - `ltspice-tool` (`uses: [ltspice]`, timeout 1800 s): `ltspice-tool {--version,--help,-h}` and
-  `ltspice-tool {validate,convert,run,sweep,measure,compare,report} *` safe.
+  `ltspice-tool {validate,convert,run,sweep,measure,compare,report,part} *` safe.
 - Every direct `ltspice *` command is blocked: a netlist can write files anywhere (`.wave`) and LTspice's GUI starts
   without `-b`. Overlapping rules take the highest risk, so version and help are not exempt; ltspice-tool reports the
   engine version and VERA's probe runs without rules.
@@ -143,8 +143,8 @@ dropped cards, the `.options` cards as written, and every problem; it never star
 The request is ngspice-tool's (spec REQ-DATA-29b9a988 §5): `netlist`, `analysis`, `temperature`, `parameters`,
 `vectors`, `measurements`, `criteria`, `profile`, `timeLimit`, with the same quantity, vector and profile rules.
 
-- Every failure after the run folder exists removes the folder and exits 3, except an engine failure or timeout, whose
-  folder is kept (§6).
+- Every failure after the run folder exists removes the folder and exits 3, except that a converted netlist the checks
+  refuse exits 2 and that an engine failure or timeout and a failed conversion keep the folder (§6).
 - Analyses map to cards: `op` -> `.op`; `dc` -> `.dc SRC start stop step`; `ac` -> `.ac dec|oct|lin N fstart fstop`;
   `tran` -> `.tran step stop [start [maxStep]]`; `noise` -> `.noise V(out[,ref]) SRC dec|oct|lin N fstart fstop`.
 - `parameters`: each name must be assigned in a top-level `.param` card (outside `.subckt`) of the netlist or a

@@ -19,7 +19,7 @@ after VERA's own question shows its real address (`external-source-link.tsx`). S
 
 ## Public interface
 
-- `terminal.list/create/output/input/resize/close/consent` require the current workbench ID; targets
+- `terminal.list/create/output/input/execute/resize/close/consent` require the current workbench ID; targets
   use UUID terminal IDs. Create fixes cwd to the workbench and selects Settings → Commands' shell.
 - Up to the resolved Terminals per workbench (application Advanced, 1-16, default 8, read at create) live/finished
   terminal tabs remain until close, workbench replacement or app shutdown; a lowered value closes none

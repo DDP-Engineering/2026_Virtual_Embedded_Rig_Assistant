@@ -4,7 +4,7 @@
 
 Select for `electronics-calc` (program `elec-calc`, a standard-library PEP 723 script for electrical and thermal
 calculations; skills electronics-sizing and thermal-analysis); `parts-search` (the `parts-compare` standard-library
-script that compares candidates on datasheet evidence and writes a comparison and proposed BOM, with VERA's
+script that compares candidates on datasheet evidence and writes a comparison and proposed BOM, with the plugin's own
 `parts_search` tool for supplier catalogs; skills component-selection and component-families); `ngspice` (the ngspice
 engine, found or on Windows the pinned official ngspice-47 7z, and the `ngspice-tool` script that checks netlists
 before the engine and runs validate, run, sweep, measure, compare and report; skill circuit-simulation); and `ltspice`
@@ -19,7 +19,8 @@ and tests/fixtures/electronics-calc/ own its numeric, refusal, report, integrity
 For parts-search, start at plugins/parts-search/plugin.yaml, scripts/parts_compare.py and scripts/parts_support/
 with spec .agentic/specs/REQ-DATA-6b26f2a5.md; tests/plugins/parts-search.test.ts and
 tests/fixtures/parts-search/ (hand-derived README) own its evidence, identity, pricing, refusal and provisioner
-coverage. Its supplier search is VERA's own tool, see [parts search](parts-search.md).
+coverage. Its supplier search is the tool `parts_search` of the plugin's tool module (`src/`), see
+[parts search](parts-search.md).
 
 For ngspice, start at plugins/ngspice/plugin.yaml, scripts/ngspice_tool.py and scripts/ngspice_support/ with spec
 .agentic/specs/REQ-DATA-29b9a988.md; tests/plugins/ngspice.test.ts and tests/fixtures/ngspice/ (analytic
@@ -79,7 +80,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `uv run --offline --script` and the opt-in `VERA_ELEC_UV` run (provisioner with a real uv and a managed
   CPython); native Ubuntu has not been run.
 
-- `parts-search` 0.5.0, ecosystem `electronics` (Electronics design pack, group Component selection, default on;
+- `parts-search` 0.5.1, ecosystem `electronics` (Electronics design pack, group Component selection, default on;
   activity `design`), Windows x64/Linux x64. Program `parts-compare` = `scripts/parts_compare.py` (PEP 723, standard
   library only, no network module imported), timeout 120 s; `parts-compare {--version,--help,-h}` and
   `parts-compare {compare,scaffold,bom-import,bom-merge} *` are safe. `scaffold` turns saved parts_search results
@@ -99,13 +100,13 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   older than 24 h stale, and writes `comparison.json`, `comparison.md` and `bom.csv` (UTF-8 with BOM; the Windows
   list separator under `auto`; the proposed lines plus up to two alternates) to `<results-dir>/<run-id>/`
   (default `electronics-results`; an existing run id gets `-2`), all or nothing. Missing or misspelled fields take
-  defaults listed as assumptions and `parts_search` devices and offers paste as they are; exit 2 only for invalid
-  JSON or a refused path, 3 when the input changed or output failed (run folder removed). Package aliases with
-  KiCad footprint suggestions (none for chip sizes) and `datasheet.document` sources for indexed datasheets. Supplier search is not a program: the host
-  tool `parts_search` (see [parts search](parts-search.md)). Evidence: Windows 11 with the toolchain Python and
+  defaults listed as assumptions and `parts_search` devices and offers paste as they are; exit 2 only for a
+  command line it cannot parse, invalid or over-long input, a refused path or run ids up to `<id>-999` all taken, 3 when the input changed or output failed (run folder removed). Package aliases with
+  KiCad footprint suggestions (none for chip sizes) and `datasheet.document` sources for indexed datasheets. Supplier search is not a program: it is the
+  tool `parts_search` of the plugin's tool module (see [parts search](parts-search.md)). Evidence: Windows 11 with the toolchain Python and
   the opt-in `VERA_PARTS_UV` run (real uv, managed CPython); native Ubuntu has not been run.
 
-- `ngspice` 0.3.1, ecosystem `electronics` (Electronics design pack, group Simulation (ngspice), default on; activity
+- `ngspice` 0.4.0, ecosystem `electronics` (Electronics design pack, group Simulation (ngspice), default on; activity
   `design`), Windows x64/Linux x64. Program `ngspice`: find `C:/Spice64/bin/ngspice_con.exe`,
   `%ProgramFiles%/Spice64/...`, `%LOCALAPPDATA%/Programs/Spice64/...` (Windows), `$PATH`, `/usr/bin/ngspice`,
   `/usr/local/bin/ngspice` (Linux); download (windows-x64) the official ngspice-47 `.7z` (SHA-256 5922...8f5a,
@@ -122,8 +123,8 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   peak-to-peak, ripple, overshoot, settling, value-at, final, crossing (where a vector passes a level: corner
   frequency on a log axis, threshold or rise time), average-power with its sign convention), writes
   series.csv, plot.svg, result.json, report.md; a noise run without noise generators is `not-applicable`; `report`
-  writes report.json; timeout kills the engine (exit 3) and a sweep has a 1700 s budget; any failure after the run
-  folder exists removes it. Evidence: ngspice-47 on
+  writes report.json; timeout kills the engine (exit 3) and a sweep has a 1700 s budget; a failed or
+  timed-out run keeps its folder with the log, any other failure after the run folder exists removes it. Evidence: ngspice-47 on
   Windows 11, including the opt-in `VERA_NGSPICE_UV` provisioner install of the 7z; native Ubuntu
   has not been run.
 
@@ -133,7 +134,8 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   hint with the analog.com install and the all-users msiexec command for error 2503; probe `-version` `^(\d+)\.`
   range `>=26`; every `ltspice *` command blocked (a netlist can write files anywhere with `.wave`; without `-b`
   LTspice opens its window). Program `ltspice-tool` = `scripts/ltspice_tool.py` (PEP 723, standard library),
-  `uses: [ltspice]`, timeout 1800 s, operations validate/convert/run/sweep/measure/compare/report safe. It takes
+  `uses: [ltspice]`, timeout 1800 s, operations
+  validate/convert/run/sweep/measure/compare/report/part safe. It takes
   ngspice-tool's request and result model (kind `ltspice-tool-result`): the request's analysis, `.temp`, `.save`
   and `.step` replace the netlist's analysis, `.step`, `.temp`, `.save` and `.meas` cards; parameters rewrite their
   top-level `.param` assignment (LTspice refuses a second `.param`). Before LTspice runs it checks every line of the
@@ -171,11 +173,12 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `neglectIq: true` are `contradiction`; a diode current without an average, switching data without a
   frequency and a linear-overlap switch without `id` on an RMS or symmetric current are `insufficient`. A
   missing Iq (0 A, warning unless `neglectIq`), Monte Carlo seed (1) or distribution (uniform) is a default
-  listed as an assumption. Core loss is never estimated and no datasheet value is scaled.
+  listed as an assumption. Core loss is never estimated and no datasheet
+  value is scaled except R_DS(on) by a given `rdsOnFactor`.
 - `tolerance` always evaluates all 2^n corners (n <= 12) and the three-point `monotonic` check; Monte Carlo
   uses `random.Random(seed)`, draws parameters in sorted key order, Box-Muller normals, untruncated; a draw
-  outside the target's domain is drawn again (counted in `details.monteCarlo.rejected`, refused when over half
-  of all draws are rejected).
+  outside the target's domain is drawn again (counted in `details.monteCarlo.rejected`, refused when one sample
+  needs more than 100 new draws or more draws are rejected than samples were asked for).
 - `report` validates and computes every calculation first, refuses `.vera` and anything outside the working
   directory (outside Bypass), creates the run folder and both files exclusively and removes every file and folder it created
   on a failure; `--input` is a regular file of at most 1 MiB inside the working directory, hashed again

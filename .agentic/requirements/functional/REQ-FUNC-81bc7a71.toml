@@ -7,7 +7,7 @@ title = "State when an engineering value is undocumented"
 status = "active"
 
 requirement = """
-The agent system prompt shall direct the model to say when the workbench sources do not establish the requested value.
+With the Electronics assistant role or a custom role based on it, the agent system prompt shall direct the model to say when the workbench sources do not establish the requested value.
 """
 
 verification = "Build system prompts with and without indexed documents and confirm the same explicit missing-value instruction."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-08
-updated = 2026-12-08
+updated = 2026-12-31

@@ -24,7 +24,7 @@ subscription credential host; shutdown drains OAuth cancellation before closing 
 Main supplies the [workbench](workbench.md) lifecycle host and native folder picker.
 Workbench replacement and shutdown drain the [browser runtime](browser-runtime.md) host.
 Main composes [file-tool](file-tools.md) worker capacity and drains it during shutdown; grep-worker is a separate production entry.
-The sandboxed preload exposes the typed invoke/subscribe bridge; React displays Welcome/App Settings and application metadata
+The sandboxed preload exposes the typed invoke/subscribe bridge; React displays the New Workbench, workbench editor, overview and chat, Settings, Plugins, Scheduled tasks and Help views and application metadata
 through its API. [IPC boundary](ipc-boundary.md) owns shared contracts, dispatch and event behavior.
 
 ## Public interface
@@ -45,7 +45,7 @@ in the desktop profile, deduplicates identical files by SHA-256 and reports reje
 A failed run of a [scheduled task](scheduled-tasks.md) is announced once, without its name or error, under the
 preference for finished replies. A click opens its session, or the Scheduled tasks page when it has none
 (REQ-FUNC-f4b22a31, REQ-UX-264c30ae).
-Questions notify once per live request while VERA is in the background. Settlement cancels queued
+Questions notify once per live request while VERA is in the background; a question or decision about a plan also notifies while VERA is in the foreground and shows another session. Settlement cancels queued
 delivery, invalidates a matching click token and dismisses the native alert when supported. Only an alert click
 restores and focuses the window. Packaged Windows uses the NSIS production or test AppUserModelID and
 an opaque toast launch tag for Electron's current-process click callback. OS delivery and dismissal are
@@ -86,7 +86,7 @@ coordinates clamp to content bounds. Browser mock acknowledges the native-only o
 File and Edit are the native fileMenu and editMenu roles. A packaged View menu offers only Reset zoom,
 Zoom in, Zoom out and Toggle full screen; a development build uses the full viewMenu role.
 
-The first launch (no valid window state) opens centred at 1200 by 800, bounded by the primary display
+The first launch (no valid window state) opens centred at 1280 by 800, bounded by the primary display
 and never below the 1024 by 640 minimum.
 
 ## Invariants
@@ -110,7 +110,7 @@ and never below the 1024 by 640 minimum.
   the question.
 - There is no native application menu bar (`Menu.setApplicationMenu(null)`); File, Edit and View are
   title-bar popups from window-chrome.ts. Its `help` template (About role) is reachable through the channel
-  but the title bar shows no Help button.
+  only; the title bar's Help (?) button opens Help in the renderer.
 - `vera://app` answers only GET and HEAD, serves only allowlisted file types with their MIME type and sends
   the production CSP and `X-Content-Type-Options: nosniff` (security.ts).
 - A `preload-error` destroys the window (security.ts).
@@ -136,8 +136,9 @@ and never below the 1024 by 640 minimum.
 - Portable/explicit override directories are created before Electron setPath, readiness and the
   instance lock; real creation failures propagate. At ready, the credential load starts and settings and the
   saved window state load concurrently; the window is created after settings and window state, without waiting
-  for credentials. A failed credential load logs `credentials.load.failed` and does not stop startup. Shutdown drains accepted
-  workbench ownership and settings before window close, then flushes JSON logs after close.
+  for credentials. A failed credential load logs `credentials.load.failed` and does not stop startup. A quit drains accepted
+  workbench ownership and settings before the window closes. When closing the window ends VERA, the window closes
+  first and the quit then drains them. JSON logs are flushed last.
 - Window creation keeps context isolation, Chromium sandbox and web security enabled,
   Node integration disabled, and a minimum size of 1024 by 640.
 - Session-created protection routes dictionary initialization to local vera://app resources and disables automatic spellchecking synchronously; default-session protection precedes startup awaits and window spellcheck=false prevents renderer use of remote Hunspell dictionaries.
@@ -183,7 +184,7 @@ and never below the 1024 by 640 minimum.
 - `REQ-TEST-2308561a` — build-time test identity is fixed in emitted code.
 - `REQ-NFR-54822de2` — concurrent startup loads; the window does not wait for credentials.
 - `REQ-REL-ff1b5e56` — a credential file that fails to load still opens the window.
-- `REQ-UX-86acd705` — the window background is the theme's `--background` (#101316 / #f5f5f3) from creation
+- `REQ-UX-86acd705` — the window background is the theme's `--background` (#101316 dark, #f5f5f3 light, its own color for each other named theme) from creation
   and on theme change (`window-chrome.ts` `windowBackground`).
 - `REQ-NFR-9b03e401` — the production renderer is minified (`build.minify: true`; electron-vite defaults it off).
 - `REQ-NFR-f3e0377c` — the first `session.send` of an open workbench with vectors of the current model embeds one
@@ -213,7 +214,7 @@ Paths below are relative to `05_Software/src/apps/desktop/` unless qualified.
 - `src/main/build-mode.ts` — compile-time identity export.
 - `src/preload/index.ts`, `bridge.ts` — sandbox assertion and validated page-world bridge.
 - `src/renderer/index.html`, `main.tsx`, `App.tsx`, `styles.css` — document, React entry and foundation shell; [renderer foundation](renderer-foundation.md) routes view files.
-- `src/renderer/components/ui/card.tsx`, `lib/utils.ts` — adapted Card and class merging.
+
 - `05_Software/tests/e2e/shell.spec.ts`, `network-guard.ts` — real Electron acceptance and egress guard.
 - `05_Software/tests/tooling/build-mode.test.ts` — emitted identity execution in both build modes.
 

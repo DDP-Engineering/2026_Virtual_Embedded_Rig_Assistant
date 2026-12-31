@@ -1,6 +1,6 @@
 # Prepared confined changes
 
-STATED: issue16 and architecture03 sections4/5/6,02 section9,ADR0007 define contracts. OBSERVED: schema1 already has changes and events; registry/session owns tool contexts; workbench service owns application saves. INFERRED: expose immutable prepared changes to the existing PermissionEngine port; WP17 supplies production permission decisions. No schema migration is needed.
+Schema1 already has changes and events; registry/session owns tool contexts; workbench service owns application saves. INFERRED: expose immutable prepared changes to the existing PermissionEngine port; WP17 supplies production permission decisions. No schema migration is needed.
 
 write(path,content) returns path/bytes/created; edit(path,oldString,newString,replaceAll=false) returns path/replacements/added/removed. Empty oldString is invalid. Matching is literal and non-overlapping. Counts come from diff hunks, excluding headers. write emits its supplied UTF-8 text, except that an overwrite keeps the CRLF line endings, UTF-8 BOM and Latin-1 encoding of the file it replaces; edit preserves input BOM/CRLF. Binary input is refused.
 

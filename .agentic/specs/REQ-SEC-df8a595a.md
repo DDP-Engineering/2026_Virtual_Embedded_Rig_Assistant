@@ -20,7 +20,7 @@ an identity does not widen the workbench, additional-folder or application-data 
 - An opaque path segment is __vera_display_<payload>. with the final dot required. The existing
   host guard refuses ordinary source segments ending in a dot, keeping valid source paths and
   identities disjoint. Unchanged ordinary prefix names, such as __vera_display_notes, stay raw.
-  Sensitive prefixes, or literal segments shaped like identities, are encoded; after the first
+  In a path only literal segments shaped like identities are encoded; after the first
   encoded segment all descendants are encoded. Decryption authenticates each original parent.
 - An opaque document ref is <projectedPath>/__vera_reference_<payload>.#L1-L1. Here the encrypted
   plaintext is base64url(UTF8(originalRef)); owner domain is owner + newline + reference:originalPath.
@@ -33,15 +33,16 @@ an identity does not widen the workbench, additional-folder or application-data 
 - Original paths are bounded to 4096 characters and original refs to 8192. IPC and format-1
   stored opaque targets allow 262144 characters, with room for tab-key prefixes in active keys.
   Oversized ordinary/session original refs fail INVALID before host access; malformed opaque
-  payloads fail NOT_FOUND. No credential values or original sensitive path strings are added to
-  response authority fields.
+  payloads fail NOT_FOUND. Ordinary original paths appear
+  unchanged in response authority fields.
 - A read captures the current owner/generation before awaiting and checks them again before
   publication. Closed or switched workbenches fail CONFLICT. Malformed or foreign opaque
   identities fail NOT_FOUND before file access. Existing confinement failures retain their codes.
 
 ## Examples
 
-- A stored-secret filename has the same opaque path with Display off/on, but different labels.
+- An ordinary filename has the same path and label; a filename shaped like an identity has an opaque
+  path and its original name as label.
 - __vera_display_notes/child.txt is an ordinary original path, including in a core-issued citation.
 - Moving a valid encrypted segment to another parent/workbench fails authentication.
 - Altering the wrapper locator or moving a reference token to another path fails NOT_FOUND.
@@ -49,7 +50,7 @@ an identity does not widen the workbench, additional-folder or application-data 
 ## Acceptance
 
 Focused identity/host/schema/component tests and the native replay fixture verify equal counts,
-exact original-path/ref checks, collisions, live choices, cached-scope invalidation, current-format
+exact original-path/ref checks, collisions, cached-scope invalidation, current-format
 raw-target restart restoration, ordinary prefix names and authenticated core-issued citations.
 
 ## Assumptions and open decisions

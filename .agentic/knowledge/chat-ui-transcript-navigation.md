@@ -20,7 +20,7 @@ overlay and sends changes through IPC.
 
 ## Public interface
 
-- The transcript fills the remaining bounded session area; its native scrolling is controlled by a segmented left rail with a proportional position marker. The rail appears only for overflowing content, supports pointer dragging/track clicks and Arrow/Page/Home/End keys, and has an en/ro/de accessible label. Wheel and touch use the same native viewport.
+- The transcript fills the remaining bounded session area; its native scrolling is controlled by a segmented left rail with a proportional position marker. The rail appears only for overflowing content, supports pointer dragging/track clicks and Arrow/Page/Home/End keys, and has an en/ro/de/fr accessible label. Wheel and touch use the same native viewport.
 - User-message navigator: a separate lane beside the rail (role=toolbar, not inside role=scrollbar)
   holds one marker per displayed user message, pending ones included, placed proportionally over
   the whole content (12 + clamp(y/S)·(H-24)); markers whose 24 px targets would overlap merge

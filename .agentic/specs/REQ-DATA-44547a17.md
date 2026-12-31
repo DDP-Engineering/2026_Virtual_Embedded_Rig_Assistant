@@ -1,7 +1,7 @@
 # raspberry-pi-linux: pi-tool, the remote helper and their documents
 
 Governs REQ-DATA-44547a17 and the raspberry-pi-linux requirements that name this spec. The registry kind
-`linux-board` is part of `.agentic/specs/REQ-DATA-f2cbfc23.md` §1-2; the agent-socket hand-off is REQ-SEC-adb91424.
+`linux-board` is part of `.agentic/specs/REQ-DATA-f2cbfc23.md` §1-2.
 
 ## 1 Shape
 
@@ -178,6 +178,6 @@ Codes besides §4: `usage`, `registry`, `registry-changed`, `board-unknown`, `ho
 `command-not-found`, `not-deployed`, `task-unknown`, `service-not-allowed`, `helper-changed`, `identity-mismatch`,
 `root-invalid`, `candidate-invalid`, `candidate-changed`, `conflict`, `setup-failed`, `connection-lost`, `stopped`,
 `supervisor-lost`, `lost-by-reboot`, `stop-unconfirmed`, `task-failed`, `service-failed`, `remote-error`,
-`run-invalid`, `run-exists`. Warnings: `host-key-new`, `host-key-saved`, `helper-installed`, `conflict`,
+`run-invalid`, `run-exists`, `python-too-old` (the board's Python is below 3.9), `internal` (an unexpected error). Warnings: `host-key-new`, `host-key-saved`, `helper-installed`, `conflict`,
 `line-ends`, `staging-left`, `under-voltage`, `hot`, `disk-low`, `keeps-running`, `no-linger`, `exited`,
 `journal-empty`, `resource-unknown`, `retry`.

@@ -10,7 +10,7 @@ requirement = """
 VERA shall read lighting project files, lighting report records and lighting requirement tables of format 1 from electrical-automation-lighting/<id>.json and photometry files from electrical-automation-photometry/ tolerantly (unknown keys ignored with a warning, aliases, loose IDs and references, stated defaults for every missing value), accept a lighting_design request whose every argument is optional, and store a lighting result, or a layout CSV, with the names, criteria, summary and conditions defined in the spec.
 """
 
-verification = "Core tests: the fictional fixtures read unchanged with no default taken; a minimal project with one room and one luminaire reads with its defaults listed; aliases, percentages, slugs, duplicate IDs, unknown keys and dangling references are read with warnings; only another kind or a project without room and luminaires is refused; the registry runs the minimal project and a 60 x 40 m hall through the argument check and the result cap; a stored result passes checkResult with the spec's intermediate, criterion and summary names."
+verification = "lighting-design and electrical-model plugin tests: the fictional fixtures read unchanged with no default taken; a minimal project with one room and one luminaire reads with its defaults listed; aliases, percentages, slugs, duplicate IDs, unknown keys and dangling references are read with warnings; only another kind or a project without room and luminaires is refused; the registry runs the minimal project and a 60 x 40 m hall through the argument check and the result cap; a stored result passes checkResult with the spec's intermediate, criterion and summary names."
 
 affected_paths = ["05_Software/plugins/lighting-design/src/lighting-project-schema.ts", "05_Software/plugins/lighting-design/src/lighting-files.ts", "05_Software/plugins/lighting-design/src/lighting.ts", "05_Software/plugins/electrical-model/src/lighting-physics.ts", "05_Software/plugins/electrical-model/src/lighting-report-text.ts", "05_Software/plugins/lighting-design/src/lighting-tool.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-12-19
+updated = 2026-12-31

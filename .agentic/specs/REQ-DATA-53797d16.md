@@ -33,7 +33,7 @@ number is computed by the helper.
 ## 2 Validation request (format 1)
 
 A JSON object, at most 1 MiB, unique keys, finite numbers. Unknown keys are refused. Quantities are text
-`<number> [<prefix>]<unit>` with prefixes `p n u µ m k M G` and units `s Hz V A W % ohm Ω °C K` (a bare number is
+`<number> [<prefix>]<unit>` with prefixes `p n u µ m k M G` and units `s Hz V A W C J % ohm Ω °C K` (a bare number is
 dimensionless); percent fields accept `<number> %`.
 
 ```json
@@ -67,7 +67,8 @@ dimensionless); percent fields accept `<number> %`.
    {"id": "C3", "value": "rip", "op": "<=", "limit": "20 mV", "uncertainty": "2 mV", "rule": "simple"}]}
 ```
 
-- Ids (sources, signals, measurements and comparisons) differ in more than letter case: they name files.
+- Signal ids differ in more than letter case, and so do the ids of measurements, comparisons and criteria together:
+  they name files.
 - `format` 1; `title` 1-200 characters; `requirement` optional text up to 200; `decisionRule` `simple` or `guarded`
   (required); `missingData` `incomplete` or `exclude` (required); `conditions` 0-32 entries of text up to 400.
 - `sources` 1-16, id `[A-Za-z][A-Za-z0-9_-]{0,31}`: `importer` (a registered name, section 3), `path`, optional
@@ -87,7 +88,7 @@ dimensionless); percent fields accept `<number> %`.
 - Ids are unique across measurements and comparisons. `compare` needs at least one criterion. A criterion's limit in
   another unit than its value is refused (`request`).
 
-## 3 Importers (a registry: `importers.register(name, function)`)
+## 3 Importers (a registry: `importers.register(name, fields, description)`)
 
 Every importer reads each file once, hashes the bytes it parses and records `{path, bytes, sha256}`. A series is a
 strictly increasing time axis in seconds with values in the channel's unit; a missing cell (empty, `nan`, `-nan`)
@@ -118,11 +119,16 @@ most 8 000 000 samples (rows x channels), and so do all sources of a request tog
   are not compared. Channel = a series column; unit V for `v(...)`, A for `i(...)`, else the signal's `unit`.
   Bandwidth `unlimited` unless declared; the sampling is the simulator's (not uniform), so no gap is inferred from a
   step; time zero is the simulation start. Neither the ngspice nor the ltspice plugin needs to be installed.
+- `power-capture` - a power-profiler `capture` or `import` run folder (REQ-DATA-dd3e4fe1): `result.json` (at most
+  4 MiB) of format 1, kind `power-result`, status `pass` or `incomplete` (incomplete adds `source-incomplete`), and
+  `samples.csv` (at most 128 MiB) checked against the SHA-256 that `artifacts` records. Channels `current` (A),
+  `voltage` (V), `power` (W) and `gpi<n>` (dimensionless). A missing cell is a gap, an overflow flag marks the sample
+  clipped, and `timebase.uniform` says whether the sampling is uniform.
 
 Gaps: on a uniform series, a step longer than 1.5 x the median step is a gap (from the last sample before to the
 first after); a removed (missing) sample also opens one.
 
-## 4 Metrics (a registry: `metrics.register(name, definition)`)
+## 4 Metrics (a registry: `metrics.register(name, unit, kind, definition, ...)`)
 
 Every measurement uses the signal after its preprocessing, on the signal's own time axis, over its declared window.
 Values at the window edges are interpolated linearly from their neighbours (not across a gap). Integrals use the
@@ -133,6 +139,7 @@ trapezoid rule over the samples and the interpolated edges.
 | `min`, `max` | signal | smallest / largest value in the window |
 | `mean` | signal | (1/T) integral of v dt |
 | `rms` | signal | sqrt((1/T) integral of v^2 dt) |
+| `integral` | C for A, J for W, else `<unit> s` | integral of v dt; `unknown` when the window holds a gap, with `missingData` `exclude` too |
 | `peak-to-peak` | signal | max - min |
 | `ripple` | signal | max - min over the window, which the request declares as steady state |
 | `frequency` | Hz | (n - 1) / (t_n - t_1) over the n rising edges in the window, n >= 2 |

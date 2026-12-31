@@ -35,7 +35,8 @@ The operations:
   writes no run folder.
 - `run <firmware options> [--virtual-budget <s>] [--real-timeout <s>] [--uart <name>]`: boot and run.
 - `capture-uart <firmware options> --until <regex> [--virtual-budget <s>] [--real-timeout <s>] [--uart <name>]`.
-- `test <firmware options> --test-set <id> [--param <name>=<value>]... [--virtual-budget <s>] [--real-timeout <s>]`.
+- `test <firmware options> --test-set <id> [--param <name>=<value>]... [--virtual-budget <s>] [--real-timeout <s>]
+  [--uart <name>]`.
 - `report --run <dir> [--hil <dir>]`: report.md, report.html and junit.xml of a run folder. With `--hil`, a
   requirement comparison with a hil-testing run folder.
 

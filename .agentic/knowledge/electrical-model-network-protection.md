@@ -4,12 +4,12 @@
 
 Select for the radial LV network engine: `electrical_network`, cable tables
 `electrical-automation-tables/<id>.json`, load balance, cable sizing, voltage drop, fault currents and the
-`electrical_model` report view (spec .agentic/specs/REQ-DATA-42ce122f.md, core electrical/network.ts,
-network-tool.ts, cable-table.ts, report.ts), and the LV protection engine: `protection_coordination`, breaking
+`electrical_model` report view (spec .agentic/specs/REQ-DATA-42ce122f.md, 05_Software/plugins/electrical-network/src/network.ts,
+network-tool.ts, 05_Software/plugins/electrical-model/src/cable-table.ts, report.ts), and the LV protection engine: `protection_coordination`, breaking
 capacity Icu/Ics/Icn, overload, disconnection bands, let-through energy, RCD, selectivity/cascading/starter tables
-(spec .agentic/specs/REQ-DATA-a5673202.md, core electrical/protection.ts, protection-tool.ts, result-change.ts).
-Start at 05_Software/src/libraries/core/src/electrical/ (network.ts, protection.ts). Tests:
-core/src/electrical/{network,network-tool,cable-table,protection,protection-tool}.test.ts. The model, the
+(spec .agentic/specs/REQ-DATA-a5673202.md, 05_Software/plugins/protection-coordination/src/protection.ts,
+protection-tool.ts, 05_Software/plugins/electrical-model/src/result-change.ts).
+Start at network.ts and protection.ts. Tests: the `*.test.ts` beside each file. The model, the
 result contract and freshness, the industrial catalog and the tool gating belong to [electrical model](electrical-model.md); the engines that
 build on these results belong to [drives, PFC and lighting engines](electrical-model-drives-pfc-lighting.md).
 
@@ -21,8 +21,8 @@ request; its write tool prepares one new result file on the shared write flow an
 
 ## Public interface
 
-- Network engine (spec REQ-DATA-42ce122f): shared `cableTableSchema` (kind `vera-cable-table`, format 1, fixed
-  units mm², A, °C, Ω/km), `cableTableDir` (`electrical-automation-tables`); core `checkCableTable`/
+- Network engine (spec REQ-DATA-42ce122f): `cableTableSchema` of the electrical-model plugin (kind `vera-cable-table`, format 1, fixed
+  units mm², A, °C, Ω/km), `cableTableDir` (`electrical-automation-tables`); `checkCableTable`/
   `parseCableTable`, `readCableTableFile(root, id)` -> {table, stamp}, `temperatureFactor`/`groupingFactor`/
   `tableRating` (next tabulated point, never interpolated); pure `analyzeNetwork({model, table, request, runId,
   now, ...})` -> ElectricalResult with `networkRequestSchema`, every field optional {cableTable? (the only
@@ -74,7 +74,7 @@ request; its write tool prepares one new result file on the shared write flow an
   as an assumption (spec table "Absent"): pf 0.9 (heating 1), IE3 motor efficiency, phases from the load power,
   the table's only installation method, the method's reference ambient, one circuit, IEC temperature formula and
   Table B.52.17 grouping, adiabatic k (`adiabaticK`, IEC 60364-5-54 Annex A), reactance 0.08 Ω/km, ukr 4/6 %,
-  EN 50588-1 losses, TN earthing, supply Ze = 3 Z1min. Only a length or a source rating that is really absent
+  EN 50588-1 losses, TN earthing, supply Ze = Z1min (the loop 2 Z1 + Z0 = 3 Z1min). Only a length or a source rating that is really absent
   leaves values unknown (REQ-REL-60a7e063). Sizing (REQ-FUNC-bc6a2e50): Iz >= max(Ib, In of the protecting
   device); a given section that fails a check fails `cable-section` and names the smallest passing section; a
   proposed feeder keeps its drop within `feederDropShare` of the strictest downstream limit (else the full limit);
@@ -114,11 +114,11 @@ request; its write tool prepares one new result file on the shared write flow an
 
 | Change requested | Start with | Focused verification |
 |---|---|---|
-| Network engine, request, result names | electrical/network.ts, spec REQ-DATA-42ce122f | electrical/network.test.ts |
-| Cable table format and lookups | shared cable-table.ts, electrical/cable-table.ts | electrical/cable-table.test.ts |
-| Network tool, report view | electrical/network-tool.ts, report.ts, tools.ts | electrical/network-tool.test.ts |
-| Protection engine, request, criteria | electrical/protection.ts, spec REQ-DATA-a5673202 | electrical/protection.test.ts |
-| Protection tool, shared result write | electrical/protection-tool.ts, result-change.ts | electrical/protection-tool.test.ts, network-tool.test.ts |
+| Network engine, request, result names | 05_Software/plugins/electrical-network/src/network.ts, spec REQ-DATA-42ce122f | network.test.ts beside it |
+| Cable table format and lookups | 05_Software/plugins/electrical-model/src/cable-table-schema.ts, cable-table.ts | cable-table.test.ts beside them |
+| Network tool, report view | 05_Software/plugins/electrical-network/src/network-tool.ts, 05_Software/plugins/electrical-model/src/report.ts, tools.ts | 05_Software/plugins/electrical-network/src/network-tool.test.ts |
+| Protection engine, request, criteria | 05_Software/plugins/protection-coordination/src/protection.ts, spec REQ-DATA-a5673202 | protection.test.ts beside it |
+| Protection tool, shared result write | 05_Software/plugins/protection-coordination/src/protection-tool.ts, 05_Software/plugins/electrical-model/src/result-change.ts | protection-tool.test.ts, 05_Software/plugins/electrical-network/src/network-tool.test.ts |
 
 ## Key behaviors
 
@@ -145,19 +145,19 @@ request; its write tool prepares one new result file on the shared write flow an
 
 ## Files
 
-- `05_Software/src/libraries/shared/src/cable-table.ts` — cable table format-1 schema, folder and limits.
-- `05_Software/src/libraries/core/src/electrical/cable-table.ts` — table checks, confined reading, factor lookups.
-- `05_Software/src/libraries/core/src/electrical/network.ts` — the radial LV network engine and its request schema.
-- `05_Software/src/libraries/core/src/electrical/network-tool.ts` — the electrical_network write tool.
-- `05_Software/src/libraries/core/src/electrical/report.ts` — Markdown report of a stored result.
-- `05_Software/src/libraries/core/src/electrical/network.test.ts` — hand calculations, pandapower references, sizing, refusals.
-- `05_Software/src/libraries/core/src/electrical/network-tool.test.ts` — prepared result, freshness, report view, plugin.
-- `05_Software/src/libraries/core/src/electrical/cable-table.test.ts` — table format, lookups, the Nexans fixture.
+- `05_Software/plugins/electrical-model/src/cable-table-schema.ts` — cable table format-1 schema, folder and limits.
+- `05_Software/plugins/electrical-model/src/cable-table.ts` — table checks, confined reading, factor lookups.
+- `05_Software/plugins/electrical-network/src/network.ts` — the radial LV network engine and its request schema.
+- `05_Software/plugins/electrical-network/src/network-tool.ts` — the electrical_network write tool.
+- `05_Software/plugins/electrical-model/src/report.ts` — Markdown report of a stored result.
+- `05_Software/plugins/electrical-network/src/network.test.ts` — hand calculations, pandapower references, sizing, refusals.
+- `05_Software/plugins/electrical-network/src/network-tool.test.ts` — prepared result, freshness, report view, plugin.
+- `05_Software/plugins/electrical-model/src/cable-table.test.ts` — table format, lookups, the Nexans fixture.
 - `05_Software/tests/fixtures/electrical-network/` — fictional network A, fictional test table, cited Nexans NYM-J table.
 - `05_Software/tests/support/pandapower_network_check.py` — independent pandapower 3.1.2 fault-current references.
-- `05_Software/src/libraries/core/src/electrical/protection.ts` — the LV protection engine and its request schema.
-- `05_Software/src/libraries/core/src/electrical/protection-tool.ts` — the protection_coordination write tool.
-- `05_Software/src/libraries/core/src/electrical/result-change.ts` — run IDs and the prepared write of a new result.
-- `05_Software/src/libraries/core/src/electrical/protection.test.ts` — criteria with hand calculations, refusals, fixture.
-- `05_Software/src/libraries/core/src/electrical/protection-tool.test.ts` — prepared result, stale refusal, k check, plugin.
+- `05_Software/plugins/protection-coordination/src/protection.ts` — the LV protection engine and its request schema.
+- `05_Software/plugins/protection-coordination/src/protection-tool.ts` — the protection_coordination write tool.
+- `05_Software/plugins/electrical-model/src/result-change.ts` — run IDs and the prepared write of a new result.
+- `05_Software/plugins/protection-coordination/src/protection.test.ts` — criteria with hand calculations, refusals, fixture.
+- `05_Software/plugins/protection-coordination/src/protection-tool.test.ts` — prepared result, stale refusal, k check, plugin.
 - `05_Software/tests/fixtures/protection-coordination/cat-lv-protection.json` — cited iC60N, C10G, GV2ME14 and LC1D data.

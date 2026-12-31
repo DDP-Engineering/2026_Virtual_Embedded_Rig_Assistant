@@ -4,18 +4,17 @@
 
 Select for the motor drives engine: `motor_drives`, DOL, reversing, star-delta, softstarter and VFD comparison,
 acceleration model, starter and drive sizing, the result's `assemblies` connection and interlock scheme (spec
-.agentic/specs/REQ-DATA-79118f9a.md, core electrical/motor-drives.ts, motor-drives-tool.ts), the power factor
+.agentic/specs/REQ-DATA-79118f9a.md, 05_Software/plugins/motor-drives/src/motor-drives.ts, motor-drives-tool.ts), the power factor
 correction engine: `power_quality`, measurement files `electrical-automation-measurements/<id>.json` (+ `.csv`),
 displacement versus total power factor, compensation need, fixed or automatic capacitor banks, detuned steps and
-resonance (spec .agentic/specs/REQ-DATA-4dc5e2c7.md, core electrical/measurements.ts, power-quality.ts,
-power-quality-tool.ts), and the lighting engine: `lighting_design`, lighting projects and report records
+resonance (spec .agentic/specs/REQ-DATA-4dc5e2c7.md, 05_Software/plugins/power-quality-pfc/src/measurements.ts,
+power-quality.ts, power-quality-tool.ts), and the lighting engine: `lighting_design`, lighting projects and report records
 `electrical-automation-lighting/<id>.json`, photometry files `electrical-automation-photometry/` (IES LM-63,
 EULUMDAT), lumen method, utilisation and maintenance factor, direct component, flux transfer, UGR, layout,
-emergency lighting (EN 1838), LENI, DIALux evo report mapping (spec .agentic/specs/REQ-DATA-affb2e6b.md, core
-electrical/photometry.ts, lighting-files.ts, lighting.ts, lighting-physics.ts, lighting-report-text.ts,
-lighting-tool.ts). Start at 05_Software/src/libraries/core/src/electrical/ (motor-drives.ts, power-quality.ts,
-lighting.ts). Tests: core/src/electrical/{motor-drives,motor-drives-tool,measurements,power-quality,
-power-quality-tool,photometry,lighting-files,lighting,lighting-physics,lighting-tool}.test.ts. The model, the result contract with
+emergency lighting (EN 1838), LENI, DIALux evo report mapping (spec .agentic/specs/REQ-DATA-affb2e6b.md, 05_Software/plugins/lighting-design/src/photometry.ts,
+lighting-files.ts, lighting.ts, lighting-tool.ts and 05_Software/plugins/electrical-model/src/lighting-physics.ts,
+lighting-report-text.ts). Start at motor-drives.ts, power-quality.ts and lighting.ts. Tests: the `*.test.ts` beside
+each file. The model, the result contract with
 its `assemblies` format, the industrial catalog and the tool gating belong to [electrical model](electrical-model.md); the network and protection
 results these engines read, and `prepareResultChange`, belong to [network and protection engines](electrical-model-network-protection.md).
 
@@ -43,13 +42,13 @@ its write tool prepares one new result file through `prepareResultChange` and wr
   `startingCurrent|startingTorque|accelerationTime:<method>`, `motorTorque:<method>@<pct>`, `loadTorque@<pct>`,
   `brakingEnergy`, `brakingPower`, `brakingPowerPeak`, `coastTime`, `switchoverCurrent:star-delta`; conditions `protectionRun`, `networkRun`, `proposal<N>`.
 - Tool `motor_drives` (write): reads the model, the protection-coordination result and the network result it names
-  when they are given (refused when missing, invalid or foreign; a stale one is used with a warning; without them the
-  nominal voltage comes from the model's source and the copied verdicts are not evaluated) and the catalog, and prepares one new result through
+  when they are given (a protection result that is missing, invalid or foreign is refused and a stale one is used with a warning; a network
+  result that cannot be used is skipped with a message; without one the nominal voltage comes from the model's source and the copied verdicts are not evaluated) and the catalog, and prepares one new result through
   `prepareResultChange`; the result copies the protection result's inputs plus the motors, circuits, cables and
   relations it read.
-- Measurement files (spec REQ-DATA-4dc5e2c7): shared `powerMeasurementsSchema` (kind `vera-power-measurements`,
+- Measurement files (spec REQ-DATA-4dc5e2c7): `powerMeasurementsSchema` (kind `vera-power-measurements`,
   format 1), `powerMeasurementsDir` (`electrical-automation-measurements`), `powerMeasurementLimits` (64 columns,
-  200000 rows, 64 MiB per file); core `checkMeasurements`/`parseMeasurements(json, csv?, id)` -> series {file, times,
+  200000 rows, 64 MiB per file); `checkMeasurements`/`parseMeasurements(json, csv?, id)` -> series {file, times,
   values by `columnKey` (`activePower`, `harmonicVoltage@5`, ...) in kW, kvar, kVA, V, A and shares, intervalSeconds,
   gaps}, `readMeasurementFile(root, id)` -> {series, stamp {id, sha256 of JSON + CSV, path, rows, origin}} (PathGuard).
 - Power factor correction engine (spec REQ-DATA-4dc5e2c7): pure `analyzePowerQuality({model, network|null,
@@ -71,18 +70,19 @@ its write tool prepares one new result file through `prepareResultChange` and wr
   through `prepareResultChange`; the result copies the network result's inputs plus the board, its subtree and its
   source.
 - Photometry (spec REQ-DATA-affb2e6b "Photometry"): pure `parsePhotometry(name, latin1Text)` -> {format ies|ldt,
-  standard, identity, symmetry rotational|quadrant|bilateral|full, cAngles, gammas, candela[c][g] absolute cd,
+  standard, identity, symmetry rotational|quadrant|bilateral|bilateral-90|full, cAngles, gammas, candela[c][g] absolute cd,
   absolute, lampFlux|null, luminaireFlux (integrated: 1-degree C steps, 0.5-degree gamma zones), lightOutputRatio,
   declaredLightOutputRatio, inputWatts|null, dimensions m, messages}; `intensityAt(p, C, gamma)` (bilinear, 0 outside
   the gamma range), `integrateFlux`, `lambertianPhotometry` (stand-in for a type with a flux but no file). IES type C
   (TILT=NONE, INCLUDE applied at 0 degrees, a tilt file counts as 1; horizontal ranges 0/90/180/360, 90..270 mirrored
   about C90-C270, partial ranges repeat the last plane, a range ending before 360 is closed with 360 = 0); EULUMDAT
   symmetry 0..4 with any number of lamp sets read field by field (or one block per set, recognised), lamp set 1 used,
-  CRI and CCT of set 1 read; CR, LF or CRLF line ends. Only IES types A and B and broken numbers throw `Invalid
-  photometry file <name>: <reason>.`.
-- Lighting files: shared `lighting-project.ts` (`lightingProjectSchema`, `lightingReportSchema`,
+  CRI and CCT of set 1 read; CR, LF or CRLF line ends. IES types A and B, broken or missing numbers, a missing
+  TILT line, invalid angle ranges or counts, a negative intensity, a distribution without light and an invalid EULUMDAT
+  symmetry or lamp set throw `Invalid photometry file <name>: <reason>.`.
+- Lighting files: `lighting-project-schema.ts` of the lighting-design plugin (`lightingProjectSchema`, `lightingReportSchema`,
   `lightingRequirementTableSchema` kind `vera-lighting-requirements`, `lightingDir`, `photometryDir`, `lightingLimits`);
-  core `lighting-files.ts` reads tolerantly (`readProjectDocument`, `readReportDocument`,
+  `lighting-files.ts` reads tolerantly (`readProjectDocument`, `readReportDocument`,
   `readRequirementTableDocument` -> {value, assumptions, warnings}: unknown keys ignored, aliases and loose IDs read,
   `LIGHTING_DEFAULTS` reflectances 0.7/0.5/0.2, plane 0.75 m, border 0.5 m, MF 0.8, luminaires at the ceiling, one
   scenario with all luminaires, mm when the room is given in the thousands); `parseLightingProject|Report`,
@@ -162,7 +162,7 @@ its write tool prepares one new result file through `prepareResultChange` and wr
   from the project or the user's requirement table, and the few scalar defaults are listed as assumptions. Preliminary
   false only for a matched `origin: engine` record whose evidence sha256 VERA verified (REQ-FUNC-ca72aaff,
   REQ-FUNC-b78b7b15, REQ-FUNC-dafae3f1, REQ-FUNC-e087cb4d, REQ-FUNC-addd6a2f, REQ-FUNC-e86a35c5, REQ-FUNC-50fa2fc0,
-  REQ-FUNC-21405311). `lighting_design` refuses only when there is no lighting project, the document is of another
+  REQ-FUNC-21405311). `lighting_design` refuses only when there is no lighting project, the project document cannot be read or is of another
   kind, or the project has neither a room nor luminaires, and writes only a new result file or the layout CSV
   (REQ-REL-840d2785, REQ-FUNC-98dceeb1). A lighting result is stale only when the model project ID, a load's
   category or activePower, or a file it read changes (`lightingView`, `files`; REQ-FUNC-7f4b0a41).
@@ -171,15 +171,15 @@ its write tool prepares one new result file through `prepareResultChange` and wr
 
 | Change requested | Start with | Focused verification |
 |---|---|---|
-| Motor drives engine, request, criteria, scheme | electrical/motor-drives.ts, spec REQ-DATA-79118f9a | electrical/motor-drives.test.ts |
-| Motor drives tool | electrical/motor-drives-tool.ts, result-change.ts | electrical/motor-drives-tool.test.ts |
-| Measurement file format and reading | shared power-measurements.ts, electrical/measurements.ts, spec REQ-DATA-4dc5e2c7 | electrical/measurements.test.ts |
-| PFC engine, request, criteria | electrical/power-quality.ts, spec REQ-DATA-4dc5e2c7 | electrical/power-quality.test.ts |
-| PFC tool | electrical/power-quality-tool.ts, result-change.ts | electrical/power-quality-tool.test.ts |
-| Photometry reading | electrical/photometry.ts, spec REQ-DATA-affb2e6b | electrical/photometry.test.ts |
-| Lighting files, defaults, report text | shared lighting-project.ts, electrical/lighting-files.ts, lighting-report-text.ts | electrical/lighting-files.test.ts |
-| Lighting engine, physics, criteria | electrical/lighting.ts, lighting-physics.ts | electrical/lighting.test.ts, lighting-physics.test.ts |
-| Lighting tool | electrical/lighting-tool.ts, result-change.ts | electrical/lighting-tool.test.ts |
+| Motor drives engine, request, criteria, scheme | plugins/motor-drives/src/motor-drives.ts, spec REQ-DATA-79118f9a | motor-drives.test.ts beside it |
+| Motor drives tool | plugins/motor-drives/src/motor-drives-tool.ts, plugins/electrical-model/src/result-change.ts | motor-drives-tool.test.ts beside the tool |
+| Measurement file format and reading | plugins/power-quality-pfc/src/power-measurements-schema.ts, measurements.ts, spec REQ-DATA-4dc5e2c7 | measurements.test.ts beside them |
+| PFC engine, request, criteria | plugins/power-quality-pfc/src/power-quality.ts, spec REQ-DATA-4dc5e2c7 | power-quality.test.ts beside it |
+| PFC tool | plugins/power-quality-pfc/src/power-quality-tool.ts, plugins/electrical-model/src/result-change.ts | power-quality-tool.test.ts beside the tool |
+| Photometry reading | plugins/lighting-design/src/photometry.ts, spec REQ-DATA-affb2e6b | photometry.test.ts beside it |
+| Lighting files, defaults, report text | plugins/lighting-design/src/lighting-project-schema.ts, lighting-files.ts, plugins/electrical-model/src/lighting-report-text.ts | plugins/lighting-design/src/lighting-files.test.ts |
+| Lighting engine, physics, criteria | plugins/lighting-design/src/lighting.ts, plugins/electrical-model/src/lighting-physics.ts | lighting.test.ts, lighting-physics.test.ts, each beside its file |
+| Lighting tool | plugins/lighting-design/src/lighting-tool.ts, plugins/electrical-model/src/result-change.ts | lighting-tool.test.ts beside the tool |
 
 ## Key behaviors
 
@@ -191,7 +191,7 @@ its write tool prepares one new result file through `prepareResultChange` and wr
 - REQ-FUNC-12507326 — contactors per position and utilisation category, relay, interlock, softstarter derating.
 - REQ-FUNC-f19b1719 — drive by current, overload and duty class; braking, EMC, cable from data.
 - REQ-FUNC-028689c0 — protection and starter verdicts copied from the protection result.
-- REQ-REL-6bf4730e — a missing, invalid or foreign protection or network result is refused; a stale one is used with a warning.
+- REQ-REL-6bf4730e — a missing, invalid or foreign protection result is refused; a stale one is used with a warning; a network result that cannot be used is skipped with a message.
 - REQ-FUNC-285949c8 — motor results stored through an approved prepared change, stale with the motors read.
 - REQ-TEST-c04129a0 — three load fixtures, cited catalog, preset reference tolerances.
 - REQ-DATA-4dc5e2c7 — accept only a strictly valid power quality request.
@@ -220,30 +220,30 @@ its write tool prepares one new result file through `prepareResultChange` and wr
 
 ## Files
 
-- `05_Software/src/libraries/core/src/electrical/motor-drives.ts` — the motor drives engine and its request schema.
-- `05_Software/src/libraries/core/src/electrical/motor-drives-tool.ts` — the motor_drives write tool.
-- `05_Software/src/libraries/core/src/electrical/motor-drives.test.ts` — hand calculations, ABB example, three loads, assembly, drive.
-- `05_Software/src/libraries/core/src/electrical/motor-drives-tool.test.ts` — prepared result, stale refusal, plugin gating.
+- `05_Software/plugins/motor-drives/src/motor-drives.ts` — the motor drives engine and its request schema.
+- `05_Software/plugins/motor-drives/src/motor-drives-tool.ts` — the motor_drives write tool.
+- `05_Software/plugins/motor-drives/src/motor-drives.test.ts` — hand calculations, ABB example, three loads, assembly, drive.
+- `05_Software/plugins/motor-drives/src/motor-drives-tool.test.ts` — prepared result, a stale protection result used with a warning, missing and foreign refusals, plugin manifest.
 - `05_Software/tests/fixtures/motor-drives/` — fictional plant M and the cited motor-drives catalog.
-- `05_Software/src/libraries/shared/src/power-measurements.ts` — measurement file format-1 schema, folder and limits.
-- `05_Software/src/libraries/core/src/electrical/measurements.ts` — measurement checks, CSV rows, confined reading.
-- `05_Software/src/libraries/core/src/electrical/power-quality.ts` — the PFC engine and its request schema.
-- `05_Software/src/libraries/core/src/electrical/power-quality-tool.ts` — the power_quality write tool.
-- `05_Software/src/libraries/core/src/electrical/measurements.test.ts` — format, CSV/rows, refusals, fixture reading.
-- `05_Software/src/libraries/core/src/electrical/power-quality.test.ts` — guide examples, conventions, bank, equipment, resonance.
-- `05_Software/src/libraries/core/src/electrical/power-quality-tool.test.ts` — prepared result, stale and board refusals, plugin.
+- `05_Software/plugins/power-quality-pfc/src/power-measurements-schema.ts` — measurement file format-1 schema, folder and limits.
+- `05_Software/plugins/power-quality-pfc/src/measurements.ts` — measurement checks, CSV rows, confined reading.
+- `05_Software/plugins/power-quality-pfc/src/power-quality.ts` — the PFC engine and its request schema.
+- `05_Software/plugins/power-quality-pfc/src/power-quality-tool.ts` — the power_quality write tool.
+- `05_Software/plugins/power-quality-pfc/src/measurements.test.ts` — format, CSV/rows, refusals, fixture reading.
+- `05_Software/plugins/power-quality-pfc/src/power-quality.test.ts` — guide examples, conventions, bank, equipment, resonance.
+- `05_Software/plugins/power-quality-pfc/src/power-quality-tool.test.ts` — prepared result, stale and board refusals, plugin.
 - `05_Software/tests/fixtures/power-quality-pfc/` — fictional plant Q, fictional measurement day, HIPE real excerpt (CC BY 4.0), cited PFC catalog.
-- `05_Software/src/libraries/shared/src/lighting-project.ts` — lighting project and report record format-1 schemas.
-- `05_Software/src/libraries/core/src/electrical/photometry.ts` — IES LM-63 and EULUMDAT reading, intensity, flux.
-- `05_Software/src/libraries/core/src/electrical/lighting-files.ts` — reference checks and confined lighting file reads.
-- `05_Software/src/libraries/core/src/electrical/lighting.ts` — the lighting engine and its request schema.
-- `05_Software/src/libraries/core/src/electrical/lighting-physics.ts` — receivers, grid, flux transfer, UGR, layout, LENI.
-- `05_Software/src/libraries/core/src/electrical/lighting-report-text.ts` — values read from DIALux report text.
-- `05_Software/src/libraries/core/src/electrical/lighting-tool.ts` — the lighting_design write tool.
-- `05_Software/src/libraries/core/src/electrical/photometry.test.ts` — analytic flux, symmetries, scaling, refusals.
-- `05_Software/src/libraries/core/src/electrical/lighting-files.test.ts` — formats, references, confined reads.
-- `05_Software/src/libraries/core/src/electrical/lighting.test.ts` — hand calculations, diagnostics, profiles, catalog, report mapping.
-- `05_Software/src/libraries/core/src/electrical/lighting-physics.test.ts` — view factors, conservation, UGR, LENI, grid by hand.
-- `05_Software/src/libraries/core/src/electrical/lighting-tool.test.ts` — prepared result, file staleness, defaults through the registry, export, plugin.
+- `05_Software/plugins/lighting-design/src/lighting-project-schema.ts` — lighting project and report record format-1 schemas.
+- `05_Software/plugins/lighting-design/src/photometry.ts` — IES LM-63 and EULUMDAT reading, intensity, flux.
+- `05_Software/plugins/lighting-design/src/lighting-files.ts` — reference checks and confined lighting file reads.
+- `05_Software/plugins/lighting-design/src/lighting.ts` — the lighting engine and its request schema.
+- `05_Software/plugins/electrical-model/src/lighting-physics.ts` — receivers, grid, flux transfer, UGR, layout, LENI.
+- `05_Software/plugins/electrical-model/src/lighting-report-text.ts` — values read from DIALux report text.
+- `05_Software/plugins/lighting-design/src/lighting-tool.ts` — the lighting_design write tool.
+- `05_Software/plugins/lighting-design/src/photometry.test.ts` — analytic flux, symmetries, scaling, refusals.
+- `05_Software/plugins/lighting-design/src/lighting-files.test.ts` — formats, references, confined reads.
+- `05_Software/plugins/lighting-design/src/lighting.test.ts` — hand calculations, diagnostics, profiles, catalog, report mapping.
+- `05_Software/plugins/electrical-model/src/lighting-physics.test.ts` — view factors, conservation, UGR, LENI, grid by hand.
+- `05_Software/plugins/lighting-design/src/lighting-tool.test.ts` — prepared result, file staleness, defaults through the registry, export, plugin.
 - `05_Software/tests/fixtures/lighting-design/` — fictional office, hand-written IES/LDT (lamp sets, TILT=INCLUDE, 90..270, 355 degrees,
   symmetry 3, CR-only), fictional report record and catalog.

@@ -68,13 +68,14 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   line, `ref` for workbench files and `inlinedBy`, `elfMatches` (warning `elf-mismatch`). Exit 0 decoded, 2 refused
   (`path`, `elf-invalid`, `no-addresses`, `addr2line-missing`, `log-too-large`, `arguments`), 3 addr2line failed.
 
-- `esp32-efuse` 0.2.2, ESP32, Windows x64/Linux x64: the official Security (irreversible)
+- `esp32-efuse` 0.2.3, ESP32, Windows x64/Linux x64: the official Security (irreversible)
   group defaults off. Both espefuse and espsecure use pip esptool>=5,<6 and help-based version
   probes. summary/dump/check-error/get-custom-mac/adc-info are device-read; every burn-* plus
   write/read-protect-efuse and set-flash-voltage are irreversible with the OTP/brick note; their help as exactly two
   arguments (`espefuse burn-efuse --help`, subcommand help) is safe, while `--chip`/`--port` in front makes it a burn.
   espsecure file crypto is safe (hardware risk, no file sandbox); HSM flags are blocked.
-  Three exact catalog lint exceptions cover program-name efuse/secure tokens at low risk.
+  Twelve exact catalog lint exceptions cover program-name efuse/secure tokens at low risk: three for help, the reads
+  and espsecure, nine for exact `espefuse <command> --help` calls.
   Skill esp32-efuse-review requires a summary, explanation, one explicitly requested operation
   and an artifact_save session plan before any irreversible call; no batch or implicit burns.
   Actual closed-stdin virtual argv includes --chip esp32 --virt --path-efuse-file FILE

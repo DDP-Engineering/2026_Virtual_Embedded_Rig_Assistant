@@ -2,7 +2,7 @@
 
 ## Behavior
 
-The plugin `lighting-design` (ecosystem `electrical`, version 0.2.1) brings the skill; VERA brings the engine and the
+The plugin `lighting-design` (ecosystem `electrical`, version 0.2.2) brings the skill, the engine and the
 write tool `lighting_design`, offered only while the plugin `lighting-design` is loaded (never read-only). One run
 reads the electrical model when there is one (REQ-DATA-06c0bd54), ONE lighting project file, the photometry files its
 luminaire types name, optionally ONE industrial catalog (REQ-DATA-d7e27def), a requirement table and, at level
@@ -12,9 +12,9 @@ verification, ONE report record or the text of an engine report. It prepares one
 by this tool; DIALux or another engine is never started by VERA.
 
 The flow stays continuous: missing or oddly spelled data takes a stated default or a tolerant reading, recorded as an
-assumption or a warning; data that contradicts itself becomes a criterion or a message. The only refusal of a run is a
-workbench without any lighting project, a lighting folder document of another kind than asked, or a project without a
-room and without luminaires to infer one from.
+assumption or a warning; data that contradicts itself becomes a criterion or a message. A run is refused only for a
+workbench without any lighting project, a project document that cannot be read or is of another kind, or a project
+without a room and without luminaires to infer one from.
 
 Levels:
 
@@ -44,12 +44,13 @@ project, record, table or photometry files.
 
 ### Tolerant reading
 
-The reader (core `lighting-files.ts`) accepts a JSON object and returns the canonical document of the shared schema
-(`shared/src/lighting-project.ts`) with `assumptions` (defaults taken) and `warnings` (what it ignored or read
+The reader (`05_Software/plugins/lighting-design/src/lighting-files.ts`) accepts a JSON object and returns the canonical document of the schema
+(`lighting-project-schema.ts` beside it) with `assumptions` (defaults taken) and `warnings` (what it ignored or read
 another way):
 
 - unknown keys are ignored with a warning (`notes`, `description`, `comment`, `$schema` silently); `kind` may be
-  absent; another `kind` refuses; `format` other than 1 is read as 1 with a warning;
+  absent; another `kind` refuses; `format` other than 1 is read as 1 (with a warning for a
+  lighting project);
 - aliases: `room` as an object (`length|l|x`, `width|w|y|depth`, `height|h`, and `reflectances` or `mountingHeight`
   written inside it) or `[L, W, H]`; `reflectances` as an object (`ceiling|c`, `walls|wall`, `floor`) or a list; `plane` as an object or a number (height); `maintenanceFactor`
   as `mf`, a number or `{value, source, llmf, lsf, lmf, rsmf}`; `types[].photometry` as `file`; a luminaire may name

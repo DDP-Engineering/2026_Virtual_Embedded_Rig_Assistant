@@ -17,7 +17,7 @@ and window background; [help](help.md) owns the generated `shortcuts.md`.
 The rules every renderer screen shares: the built-in theme token blocks, the three text-size
 settings, the primary-action and draft-header conventions, the shared pager and the keyboard and
 accessibility conventions. Screens use these tokens and classes; a theme is a token block in
-`themes.css`, and components are hand-written CSS in `styles.css` (token names follow the
+`themes.css` (a few named themes add chrome rules at the end of `styles.css`), and components are hand-written CSS in `styles.css` (token names follow the
 shadcn/ui set configured in `components.json`).
 
 ## Public interface
@@ -106,7 +106,8 @@ shadcn/ui set configured in `components.json`).
 
 ## Invariants
 
-- Colours come only from the tokens; a new theme is a new token block, not new component CSS.
+- Component colors come from the tokens; a theme is a token block, and a few named themes add chrome
+  rules with their own colors at the end of `styles.css`.
 - Layout geometry uses `rem`, so the interface scale resizes it; conversation and code text use
   their own pixel variables.
 - Reserved native combinations can never be assigned to an app command.

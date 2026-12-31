@@ -17,8 +17,8 @@ run folder per call. It knows no kind of product and no other plugin. `fea` runs
 CalculiX and Gmsh FreeCAD ships, over a refinement study; `freshness` rehashes a run's sources. Contract of fea: spec
 REQ-DATA-623a6410. The standard-library
 helper owns arguments, paths, request rules and the document scan; the worker (FreeCAD's Python) owns
-geometry, measurement and drawings. Writing a candidate into the workbench belongs to core `apply_candidate`, offered
-while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
+geometry, measurement and drawings. Writing a candidate into the workbench belongs to `apply_candidate`, which the plugin's tool module (`src/`)
+provides while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 
 ## Public interface
 
@@ -38,7 +38,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 ## Invariants
 
 - Every direct `freecadcmd` command is blocked. `freecad-tool script` is `device-write`: the script runs with the user's rights and nothing
-  tries to restrict it; the note, help and skill say so. The other operations are safe because FreeCAD runs with
+  tries to restrict it; the note, help and skill say so. `link` and `live apply` are `device-write` too, because they change the user's own FreeCAD or its open document. The other operations are safe because FreeCAD runs with
   `--safe-mode` (temporary user folders) on a staged copy with the adaptor's worker, never on the source.
 - An FCStd with a DOCTYPE/entity is refused before FreeCAD starts. So is one with a pickled Python value or a Python object whose module is
   not in the FreeCAD installation's `Mod`/`Ext` folders, except for operations that recompute nothing: their copy has the value emptied.

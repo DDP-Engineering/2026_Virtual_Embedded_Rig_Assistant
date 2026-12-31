@@ -7,7 +7,7 @@ examples, install, attach, compile (with `--upload --watch` in one call), upload
 the `cli --` passthrough in VERA's own Arduino environment; skills arduino-build-fix, arduino-libraries
 and arduino-test-sketch); `micropython` (the pinned-mpremote `micropython-tool` script: ports, identify, files,
 read-file, deploy-file and deploy-files through verified temporary copies, remove-file, install-package, run-file
-from RAM, capture-output, reset, report; skills micropython-install, micropython-deploy and micropython-test-script); and `circuitpython` (the pinned-circup `circuitpython-tool` script:
+from RAM, capture-output, reset, flash-uf2, report; skills micropython-install, micropython-deploy and micropython-test-script); and `circuitpython` (the pinned-circup `circuitpython-tool` script:
 devices, identify, inspect-code, inspect-libraries, prepare-libraries from a pinned bundle tag, deploy to the
 CIRCUITPY drive one verified file at a time, capture-output, report; skills circuitpython-deploy and
 circuitpython-libraries).
@@ -40,7 +40,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `arduino-cli` 0.4.0, ecosystem `arduino` (Arduino pack, group "Sketches (Arduino CLI)", default on; activities
+- `arduino-cli` 0.4.1, ecosystem `arduino` (Arduino pack, group "Sketches (Arduino CLI)", default on; activities
   `build`, `flash`), Windows x64 and Linux x64, requires serial-monitor. Program `arduino-cli`: the official 1.6.0 zip
   (Windows) or tar.gz (Linux) by SHA-256, `preferDownload`, else PATH (`/usr/local/bin`, `/usr/bin` on Linux) in
   range `>=1.6,<2`; every `arduino-cli *` command blocked. Program `arduino-tool` = `scripts/arduino_tool.py` (PEP 723,
@@ -128,8 +128,8 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `identify`, `files`, `read-file`, `capture-output`, `reset` device-read (notes: interrupts or restarts the running
   program; read-file 900 s, capture-output 660 s); `deploy-file`, `run-file` device-write (900 s, 3600 s), `deploy-files` (1800 s), `remove-file`, `install-package` (1800 s) device-write;
   `{deploy-file,deploy-files} * --startup *` irreversible. The helper
-  uses mpremote's `SerialTransport` and sends only fixed snippets: no REPL, connect, exec, eval, mount or firmware
-  operation. Device operations list the ports first (`port-missing`, `identity-mismatch`), open the raw REPL without a
+  uses mpremote's `SerialTransport` and sends only fixed snippets: no REPL, connect, exec, eval or mount
+  operation; flash-uf2 is the only firmware operation. Device operations list the ports first (`port-missing`, `identity-mismatch`), open the raw REPL without a
   soft reset (run-file with one), refuse firmware other than MicroPython >=1.22 (`incompatible-firmware`), and leave the
   raw REPL and close the port at the end (`--restart` soft-resets so main.py runs). Remote paths are absolute, <=255
   characters, <=16 segments, no `.`/`..`/empty segment, backslash, control character or `.vera-part` (`remote-path`);
@@ -219,7 +219,8 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 - arduino-tool sets `sys.dont_write_bytecode` before importing `arduino_support`, so a run leaves the installed package
   unchanged; it writes only run folders under the workbench and the VERA Arduino environment.
 - micropython-tool sets `sys.dont_write_bytecode` before importing `micropython_support`, writes only run folders under the
-  workbench, never stores run-file code on the board and never writes boot.py/main.py without `--startup`.
+  workbench, never stores run-file code on the board and deploy-file and deploy-files write boot.py/main.py
+  only with `--startup`.
 - circuitpython-tool sets `sys.dont_write_bytecode`, reaches the network only in prepare-libraries, writes a volume only in
   deploy (never boot.py without `--boot`, never boot_out.txt).
 
@@ -270,7 +271,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 - `05_Software/plugins/arduino-cli/` — manifest, README (pins, environment, risk table), skills arduino-build-fix, arduino-libraries and arduino-test-sketch, `scripts/arduino_tool.py` (entry), `scripts/arduino_support/` (`environment`, `sketch`, `boards`, `indexes`, `compile`, `upload`, `decode`, `extras`, `report`, `cli`, `workspace` shared).
 - `05_Software/tests/plugins/arduino-cli.test.ts`, `tests/support/fake-arduino-cli.py` (scripted arduino-cli recording argv and configuration), `tests/fixtures/arduino-cli/` (VeraBlink with a sketch.yaml naming a board, a port and a profile, VeraLibrary with the local VeraCounter library, VeraBroken, VeraMissingLib, Misnamed).
-- `05_Software/plugins/micropython/` — manifest, README, skills micropython-deploy and micropython-test-script, helper and
+- `05_Software/plugins/micropython/` — manifest, README, skills micropython-install, micropython-deploy and micropython-test-script, helper and
   support package.
 - `05_Software/tests/plugins/micropython.test.ts`, `tests/fixtures/micropython/` (fake-serial board, fake-mpremote client).
 - `05_Software/plugins/circuitpython/` — manifest, README, skills circuitpython-deploy and circuitpython-libraries, helper and

@@ -7,7 +7,7 @@
 - The machine supplies Python 3.11.4 or newer and Git. Everything else installs inside the repository.
 - Node.js 24.24.0 is pinned by version and SHA-256 and lives in `02_Tools/runtime/` (git-ignored). `05_Software/package.json` requires Node `>=24 <25`.
 - npm dependencies are pinned exactly in `05_Software/package.json` and its lockfile. Among them: Electron 45.8.3, electron-builder 26.18.1, electron-vite 6.0.0, TypeScript 7.1.2 (native compiler; tooling parses through `typescript/sync`), Vitest 5.1.2, Playwright 1.66.1, Biome 2.5.15, esbuild 0.28.2, better-sqlite3 13.2.0 and node-pty 1.1.0. Chat image preparation uses sharp 0.35.6 with the host-native image libraries already staged for the desktop.
-- The packaging dependency chain uses a scoped `tar` 8.1.9 override. Electron rebuild uses
+- The packaging dependency chain uses a scoped `tar` 8.2.3 override. Electron rebuild uses
   `node-gyp` 13.2.0, which supports the `tar` 8 extraction API.
 - Managed plugin Python uses the pinned uv 0.13.17 (`05_Software/src/uv/uv-manifest.json`). `npm run prepare:uv` fetches and verifies it.
 - Local embedding assets are pinned in `src/models/<model-id>/model-manifest.json`. `npm run prepare:model` verifies BGE and E5 and fetches missing assets. `-- --offline` verifies the cache without downloading. Both models and their MIT notices ship in every Windows/Linux package. Installed model inference reads each manifest and its assets from the same directory under `resources/models/`. Delivery verification reads archive members with full 7-Zip.
@@ -82,7 +82,7 @@ Run every command from `05_Software`. When Node is not on PATH, prefix it with t
 
 | Command | Use |
 |---|---|
-| `npm run dev` | Electron main, sandboxed preload and React renderer with loopback Vite on 127.0.0.1:5173 (strict port). |
+| `npm run dev` | Electron main, sandboxed preload and React renderer with loopback Vite on 127.0.0.1:5173 (strict port); `VERA_RENDERER_PORT` selects another strict port. |
 | `VITE_API=mock npm run dev:renderer` | Browser renderer only, with simulated data, through the same Vite configuration. |
 | `npm run build` | Emits main ESM, sandboxed preload CommonJS and renderer assets into `src/apps/desktop/out`. Production uses the confined `vera://app` origin. |
 | `npm run build:cli` | Bundles the `vera` entry, terminal chat, shared CLI session host and workers with the pinned esbuild. |
@@ -127,15 +127,15 @@ Clean, offline Windows execution and real VC++ self-containment are required bef
 
 | Command | Use |
 |---|---|
-| `npm run lint`, `typecheck`, `check:i18n`, `check:help`, `check:release-notes` | Static checks: Biome, `tsc -b`, the en/ro/de/fr catalog audit, the help page audit and the release notes audit. Run them for every ticket. |
+| `npm run lint`, `typecheck`, `check:i18n`, `check:help`, `check:release-notes`, `check:plugin-catalogue` | Static checks: Biome, `tsc -b`, the en/ro/de/fr catalog audit, the help page audit, the release notes audit and the comparison of the committed plugin catalogue page with the plugin manifests. Run them for every ticket. |
 | `npx vitest run <test files>` | Focused tests; the AEGIS `test_impacted` command. `--project <name>` selects one Vitest project. |
 | `npm test` | Every Vitest project except `plugins`: workspace unit and component tests, then `tooling`, `integration` and `packaging`. |
 | `npm run test:plugins` | `tests/plugins`, one suite per official plugin. Run it for a change to a plugin or to the plugin system, and before a delivery. |
 | `npm run test:coverage` | `npm test` with V8 coverage in `coverage/`. |
-| `npm run verify` | lint, typecheck, check:i18n, check:help, check:release-notes and `npm test`. Milestone gate. |
+| `npm run verify` | lint, typecheck, check:i18n, check:help, check:release-notes, check:plugin-catalogue and `npm test`. Milestone gate. |
 | `npm run verify:all` | `verify` plus `test:plugins`. The milestone gate also adds the complete e2e suite, the CLI regressions and strict AEGIS. |
 | `npm run test:e2e [-- <spec> <Playwright args>]` | Playwright acceptance: sandboxed native Electron and Chromium against the mock renderer. |
-| `npm run eval:retrieval` | Retrieval evaluation on the frozen corpus with the real local CPU worker, persisted search and the ADR 0015 floors. See [document search](../knowledge/document-search.md). |
+| `npm run eval:retrieval` | Retrieval evaluation on the frozen corpus with the real local CPU worker, persisted search and fixed recall floors. See [document search](../knowledge/document-search.md). |
 | `npm run eval:wireshark` | Frozen capture cases with native TShark, deterministic gateway replay and bounded model probes. See [Wireshark evaluation](../../05_Software/evaluators/wireshark/README.md). |
 | `npm run eval:performance -- run\|calibrate\|compare` | Saved-session performance on an isolated instrumented build. See [session performance](../../05_Software/evaluators/performance/README.md). |
 | `npm run smoke:package -- --artifact <built native release>` | Release smoke on an already built artifact. See [release smoke](../knowledge/release-smoke.md). |

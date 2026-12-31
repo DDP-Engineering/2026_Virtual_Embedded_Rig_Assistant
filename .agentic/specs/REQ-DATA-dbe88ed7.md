@@ -26,7 +26,7 @@ a user-stated confirmation (`confirm`). Every call prints one JSON document and 
 
 `--results-dir` defaults to `electrical-automation-results`; run ids follow the sibling rule (1-64 of `A-Za-z0-9._-`,
 letter or digit at both ends, no device name); the default id is `<UTC stamp>-<phase lower>-<4 hex>`. Paths follow the
-byte-identical `workspace.py` rules (inside the working directory, anywhere in Bypass, never `.vera`). TEXT options are
+byte-identical `workspace.py` rules (inside the working directory, anywhere in Bypass, results never in `.vera`). TEXT options are
 1-500 characters without control characters; ROLE and NAME 1-80.
 
 ### 2 Rules
@@ -53,17 +53,18 @@ read, capture or subscribe step needs `expect` with `equals`, `min` or `max` (`e
 subscribe step is judged on `min` and `max` only (`equals` or `tolerance` there is `plan-field`). The operation fits
 the tool: modbus `read`, `write`, `capture`; opcua `read`, `write`, `subscribe` (`plan-field`).
 
-2.4 Versions (REQ-SEC-65ee5b7e). `start` and every `prepare` compare the input files on disk with the plan's `pins`
-and with the frozen copies: application `version` and `sha256` (`application-changed`), io-list `source.revision`
-(`documentation-changed`), hmi `version` and `sha256` (`hmi-changed`), each profile's SHA-256 (`profile-changed`,
-prepare and record). An application contract whose `tests.status` is not `pass` is a warning `application-untested`.
+2.4 Versions (REQ-SEC-65ee5b7e). `start` compares the input files with the plan's `pins`:
+application `version` and `sha256` (`application-changed`), io-list `source.revision` (`documentation-changed`), hmi
+`version` and `sha256` (`hmi-changed`). Every `prepare` compares each contract file and the step's profile on disk by
+SHA-256 with the frozen copies (the same codes, `profile-changed` for the profile), and `record` compares the
+evidence's profile hash with the frozen one (`profile-changed`). An application contract whose `tests.status` is not `pass` is a warning `application-untested`.
 
 2.5 Gate (REQ-FUNC-cda7a140). `prepare` and `confirm` refuse when the run is stopped, except for cleanup steps
 (`run-closed`); for a step (not a precondition or cleanup step) while a precondition has not passed
 (`precondition-open`); while a
 `dependsOn` step has not passed (`dependency-open`); for a write of a precondition or step while any hold
-exists or another step's write was prepared and its result is not recorded (`physical-unknown`) - cleanup writes, which
-bring the plant to its declared safe state, are always handed out; for a step whose last attempt is concluded unless `--retest` is given and that
+exists or another step's write was prepared and its result is not recorded (`physical-unknown`) - neither withholds a
+cleanup write, which brings the plant to its declared safe state; for a step whose last attempt is concluded unless `--retest` is given and that
 verdict is fail or blocked (`step-concluded`); and beyond `limits.maxAttempts` (`attempts-exhausted`). `prepare`
 applies to automatic steps (`wrong-stage`) and `confirm` to the other stages or to an automatic step that awaits
 confirmation. `prepare` records `preparedAt` and the printed command; calling it again before `record` reprints the
@@ -82,15 +83,15 @@ another operation the action's point among `points[].name` (when the result list
 |---|---|
 | `pass`, write with `readback: confirmed` | pass |
 | `pass`, write without confirmed readback | blocked (`readback-not-evaluated`) |
-| `pass`, read | pass when the point's value meets `expect` and, for opcua, its status severity is good; uncertain is blocked (`quality-uncertain`), otherwise fail (`expectation-not-met`) |
+| `pass`, read | pass when the point's value meets `expect` and, for opcua, its status severity is good; uncertain is blocked (`quality-uncertain`), bad fails (`quality-bad`), an unmet `expect` fails (`expectation-not-met`) |
 | `pass`, capture or subscribe | blocked (`no-samples`) without samples; fail (`quality-bad`) with a bad sample and blocked (`quality-uncertain`) with an uncertain one (opcua counts); blocked (`no-statistics`) without numeric `min`/`max`; otherwise pass when they lie inside `expect`, fail when not |
 | `fail` | fail, with the evidence's error codes |
 | `blocked` | blocked, nothing reached the device |
 | `incomplete`, `error` | blocked (interrupted), with the first error code (`stopped`, `timeout`, `response-lost`, `connection-lost`, ...) |
 
 `equals` compares booleans and strings exactly and numbers within `tolerance` (default 0); `min`/`max` are inclusive.
-A passing automatic step with `confirm: true` becomes `awaiting-confirmation`. When a write's evidence reports
-`lifecycle.physical` `unknown`, a hold `{step, attempt, resource, point, reason}` is added. A recorded read, capture or
+A passing automatic step with `confirm: true` becomes `awaiting-confirmation`. When a write's evidence, other than a blocked one
+or a confirmed readback, reports `lifecycle.physical` `unknown` or `pending` (a missing one counts as `unknown`), a hold `{step, attempt, resource, point, reason}` is added. A recorded read, capture or
 subscribe of that resource and point whose evidence status is pass (the state is known, whatever the verdict), or a
 write of it with confirmed readback, removes the hold.
 
@@ -153,8 +154,8 @@ operator, `requirements`, `objects` (0-16 refs), `io` (required for automatic), 
 
 ### Input contracts
 
-These are the files CAD-03 `electrical-documentation`, PLC-05 `plc-testing` and PLC-06 `hmi-scada` will write; until
-then they are written by hand or come from fixtures.
+plc-engineering's `design` writes the io list; the application and HMI contracts are written by hand or come from
+fixtures.
 
 ```json
 { "format": 1, "kind": "commissioning-io-list",

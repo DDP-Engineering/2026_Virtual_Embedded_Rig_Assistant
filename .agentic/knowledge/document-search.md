@@ -25,7 +25,7 @@ use their own persistent host because their payloads, lifetimes and caches diffe
 - Hybrid search shares a 2 s deadline for semantic ranking across attempts. Expiry cancels
   the pending rank and uses the keyword candidates if their revision is current.
 
-- read_doc results carry the document size (`pages` for PDF and presentations, `totalLines` for text). A read by heading returns `nextHeading`; a read without a heading also returns `headings` (at most 200 slugs and a quarter of the result limit, `headingsTruncated` when cut), so section documents can be read in order without a search. A document that cannot be read gets an error by its state: not among the workbench documents, pending, needs OCR, size limit, unsupported type or failed with its reason code.
+- read_doc results carry the document size (`pages` for PDF and presentations, `totalLines` for text). A read by heading returns `nextHeading`; a read without a heading also returns `headings` (at most 200 slugs and a quarter of the result limit, `headingsTruncated` when cut), so section documents can be read in order without a search. A PDF read lists the pages that hold no text in `pagesWithoutText`. A document that cannot be read gets an error by its state: not among the workbench documents, pending, needs OCR, size limit, unsupported type or failed with its reason code.
 - Agent search_docs/read_doc pass host-only application-data exclusions as the final search/read argument. DocumentKnowledge keeps workbench scope, refuses protected raw/extracted reads and omits protected cached search snippets in keyword/semantic/hybrid results, including canonical aliases. The index and internal default readers are unchanged. knowledge/search.test.ts exercises all four session modes against an already indexed protected document and a replaced alias.
 - Agent search_docs adds a copyable double-bracket `citation` to each representable hit and read_doc adds one to the returned locator. Both retain `ref` for validation and omit the copyable field when a path contains the closing delimiter. The read budget includes the field alongside pagination metadata. An oversized result at the final turn boundary returns a structured refusal (REQ-FUNC-2327f8f0, REQ-FUNC-f08a69c7).
 
@@ -48,7 +48,7 @@ use their own persistent host because their payloads, lifetimes and caches diffe
 - The Files panel search passes `panelK` (its resolved Docs panel results, 10-100, default 20) to
   `DocumentKnowledge.search`; the agent's search_docs k stays 1-20. KeywordSearch and hybrid fusion keep max(50, k) candidates; cosine hits stay
   capped at 50 by the embedding worker, so semantic-only mode lists at most 50 (REQ-FUNC-4b36dede).
-- DocumentKnowledge(root,db,embeddingsProvider?,defaults?) supplies search(query,k?,mode?,
+- DocumentKnowledge(root,db,embeddings?,defaults?,phase?) supplies search(query,k?,mode?,
   pathGlob?) and read(path,page/pageEnd,heading,lineStart/lineEnd). Omitted k/mode
   take the defaults provider (SessionHost.retrieval from workbench.yaml retrieval),
   else 8/hybrid; explicit arguments win (REQ-FUNC-724d3fcc). Strict schemas
@@ -79,7 +79,7 @@ use their own persistent host because their payloads, lifetimes and caches diffe
   by heading slug (a sheet's slug for spreadsheets); line locators are refused for
   office kinds (REQ-FUNC-56b34eec).
   Families and bounds are checked; complete ranges shrink to the actual returned
-  ref within12000 characters and JSON budget. Oversized single pages or lines fail actionably.
+  ref within12000 characters and JSON budget.
 - Registry offers both as read-class tools and respects disabled names/permissions.
   SessionService binds the workbench knowledge port. validDocumentRef resolves PDF
   pages/ranges, presentation slides/ranges and Markdown/HTML/document/spreadsheet
@@ -108,7 +108,7 @@ use their own persistent host because their payloads, lifetimes and caches diffe
   module, `main/inference-telemetry.ts`, so Whisper dictation and lazy embeddings inherit it.
 - Manifest identity includes model/revision/dtype/descriptor/assets. Local assets
   are hash/length verified in the worker; Transformers disables remote loading,
-  caches and inference fetch. Pinned q8 CPU ORT runs with one thread and uses manifest-selected pooling and L2-normalized
+  caches and inference fetch. Pinned q8 CPU ORT runs with half of the logical cores, at least 1 and at most 4 threads, and uses manifest-selected pooling and L2-normalized
   float32 dim384. Query and passage prefixes come from the descriptor. Complete inputs, including
   special tokens, must remain below 512 tokens. A missing model manifest or tokenizer fails a processing attempt.
   Unchanged indexed documents keep their keyword chunks when the manifest is unavailable.

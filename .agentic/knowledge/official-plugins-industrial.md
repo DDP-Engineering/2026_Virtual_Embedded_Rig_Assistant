@@ -23,7 +23,7 @@ behind a TCP proxy that parses OPC UA chunk headers itself, logs request types a
 Select also for the official `commissioning` plugin: FAT, SAT, commissioning, acceptance tests, IO or loop checks,
 checklists, nonconformities and retests, test reports, sign-off records, `commissioning-tool`, plans of kind
 `commissioning-plan` and the input contracts `commissioning-io-list`, `commissioning-application` and
-`commissioning-hmi` (the files the planned electrical-documentation, plc-testing and hmi-scada plugins will write).
+`commissioning-hmi` (plc-engineering's `design` writes the io list; the application and HMI contracts are written by hand).
 Start at `05_Software/plugins/commissioning/plugin.yaml` and `scripts/commissioning_support/cli.py`; the contract is
 spec `.agentic/specs/REQ-DATA-dbe88ed7.md`. Focused tests: `05_Software/tests/plugins/commissioning.test.ts` (the
 helper under a sitecustomize guard that refuses sockets and processes, real modbus-tool runs against
@@ -158,7 +158,8 @@ modbus profile `pump-vfd.json` (placeholder names only).
   (`run-busy`).
 - prepare gates a step (run open except cleanup, preconditions passed, dependencies passed, for a non-cleanup write no
   held point and no other write handed out without a recorded result, inputs and profile unchanged on disk) and never
-  adds `--acknowledge-effect`; cleanup writes are always handed out.
+  adds `--acknowledge-effect`; a held point or an unrecorded write never withholds a
+  cleanup write, while its dependencies, attempt limit and changed inputs do.
   record accepts only the prepared attempt's result: same tool, operation, alias, point and written value, the frozen
   profile SHA-256, not recorded before, started after prepare.
 - Verdicts pass, fail, blocked, skipped, not-run, awaiting-confirmation. A failure opens `NC-nnn`; only a passing

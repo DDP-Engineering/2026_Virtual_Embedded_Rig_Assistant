@@ -232,7 +232,7 @@ long lists past 11000 UTF-16 units, counting what it omits.
 ## Data / interface
 
 ```text
-arduino-tool --version            -> "arduino-tool 0.4.0"
+arduino-tool --version            -> "arduino-tool 0.4.1"
 arduino-tool inspect --sketch Blink
 arduino-tool install core arduino:avr
 arduino-tool install library "Adafruit BME280 Library"

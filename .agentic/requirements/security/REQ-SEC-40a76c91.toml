@@ -7,7 +7,7 @@ title = "Build every kicad-cli argument inside the helper"
 status = "active"
 
 requirement = """
-The helper shall build each kicad-cli command from its own table of operations and options, never pass request text as a kicad-cli option, never use `--save-board`, `upgrade`, `--define-var` or `--drawing-sheet`, pass `--variant` only for a variant the project defines, and run `jobset` only on its rewritten copy of the jobset.
+The helper shall build each kicad-cli command from its own table of operations and options, pass no request text to kicad-cli but the destination ID of `jobset --output`, never use `--save-board`, `upgrade`, `--define-var` or `--drawing-sheet`, pass `--variant` only for a variant the project defines, and run `jobset` only on its rewritten copy of the jobset.
 """
 
 verification = "The in-process probe records every kicad-cli argument list of inspect (schematic and board), erc, drc, bom, netlist, review-report and the exports sch-pdf, sch-svg, pcb-pdf, pcb-svg, gerbers, drill and pos: each starts with a known command, no path argument and no working directory lies in the workbench, and none contains `--save-board`, `upgrade`, `jobset`, `--define-var`, `-D`, `--drawing-sheet` or `--exit-code-violations`; the jobset test runs the rewritten copy and nothing is written to its original absolute destination; an unknown `--variant` falls back to the default variant with a warning."
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-12-19
+updated = 2026-12-31

@@ -20,19 +20,18 @@ The desktop UI (spec `.agentic/specs/REQ-DATA-f563074f.md`): the sidebar's Plugi
 (`renderer/components/plugins.tsx`) installs in two steps, `plugins.choose` (native picker) and `plugins.review`
 (the store reads and validates the package, installs nothing), then `plugins.install {path, sha256}` with the
 reviewed hash. It lists installed plugins with their program statuses and issues, installs programs (`plugins.provision`) and uninstalls after a
-confirmation. The review screen and the expanded card of an issue-free installed plugin show the same `PluginContents`
-(`renderer/components/plugin-contents.tsx`): a Composition section (programs with install kind and script path or
-source and expandable exact subcommand help with its effective risks, skills with their SKILL.md descriptions,
-profiles and data files, documents; "Runs no programs." without
-programs) and an Operations section, the manifest `rules` grouped by `pluginOperations` into one collapsed `<details>`
+confirmation. An install reports its stage and program (`plugins.provision.progress`, one job per plugin and workbench,
+main `plugin-provision-jobs.ts`) and can be cancelled (`plugins.cancelProvision`). The review screen and the expanded card of an issue-free installed plugin show the same `PluginContents`
+(`renderer/components/plugin-contents.tsx`): sections for Programs (install kind and script path or
+source and expandable exact subcommand help with its effective risks; the review shows "Runs no programs." without
+programs), Skills with their SKILL.md descriptions, Profiles and data files, and Documents, and an Operations section, the manifest `rules` grouped by `pluginOperations` into one collapsed `<details>`
 per risk (safe, device-read, device-write, irreversible, blocked; label and count in the summary; pattern, note and
 timeout per rule). The risk labels are the approval prompt's `approval.risk.*`. The runner writes `.vera/runs/<run id>.json` beside each log; the right panel's Runs tab
 (`renderer/components/runs-tab.tsx`) lists them (`runs.list`, polled every second) with session, plugin, state and date filters and sorting, shows a log (`runs.log`) and
 stops a run (`runs.stop`). WorkbenchConfigForm's Plugins section embeds WorkbenchPlugins: installed packages are draft checkboxes saved through workbench.create or workbench.config.update with plugins.enabled. New workbenches default to none; existing choices are retained. Missing/invalid selected entries can be removed; invalid or untrusted packages cannot be newly selected. Read-only/pending forms disable controls; list failures show retry and do not clear the draft. Cancel performs no activation write. The global manager has no enable switches and points to Edit workbench → Plugins. Scoped package trust remains a separate action.
 
 Workbench plugin rows show the activation checkbox and actionable readiness. Details group package facts,
-agent tool allowances, and explicit program checks and setup. Shared electrical and automation tools have
-their own collapsed section.
+agent tool allowances, and explicit program checks and setup.
 
 The global library is projected by `renderer/components/plugin-library.ts` and rendered by
 `plugin-library-controls.tsx`, `plugin-catalog.tsx` and `plugins.tsx`. Source settings, separate
@@ -49,8 +48,9 @@ python for a pip/script program, download for a `download` kind, install for a `
 unloaded manifest has unknown requirements that match no checked box. The checked boxes are AND-combined in
 `LibraryState.requirements`; `PluginRequirementBadges` shows the same labels on catalog and installed cards
 (REQ-UX-8a9de6eb). A catalog
-card (`CatalogItem`) shows name, version and badge, tier badge, id, ecosystem and the manifest `summary` (1-160
-characters, required); the full description, programs, sources and rules stay in the install review. It adds a
+card (`CatalogItem`) shows name, version and badge, tier badge, requirement badges and the manifest `summary` (1-160
+characters, required). Opening its Details reads the verified package through `plugins.catalogPreview` and shows id,
+ecosystem, description, help, programs, sources and rules (`PluginDetails`) without installing it. It adds a
 `data-catalog-warning="platform"` note when the host's plugin platform (from `app.info` via shared `pluginPlatform`)
 is known and not in the entry's `platforms`, and a `data-catalog-warning="risk"` note when the index entry's `risk`
 (`pluginHighestRisk` of the rules below `blocked`, written by `vera catalog build`) is `device-write` or
@@ -58,8 +58,8 @@ is known and not in the entry's `platforms`, and a `data-catalog-warning="risk"`
 `dependencies` (shared `pluginDependencies(manifest)`, written by `vera catalog build`, which reports a find program
 without `hint` as a `dependency` issue) with `requires` (`plugin-dependencies.tsx` `CatalogDependencies`): each required
 plugin with whether it is installed, each program as automatic (into VERA's program folder: pip requirement, script
-path, the host's download with its declared `bytes` and SHA-256) or manual (range and vendor guide), before any package
-download. When confirmation is required, a modal above the library summarizes the package origin, where it is
+path, the host's download with its declared `bytes` and SHA-256) or manual (range and vendor guide), without waiting
+for the package preview. When confirmation is required, a modal above the library summarizes the package origin, where it is
 installed or trusted, requirements, Downloads (each managed program download with its declared `bytes` for this host's
 platform from `app.info`, `data-review-downloads`, and the uv-managed Python runtime for pip/script programs,
 `data-review-python`) and operation risks. Details disclose the complete package review and hash.
@@ -68,8 +68,8 @@ Eligible official skills packages install directly using the reviewed hash. Inst
 (`data-action="catalog-install-all"`) requests confirmation and then calls
 `plugins.provision` for each plugin it installed, one at a time, and shows a `data-install-results` block (the
 Programs list per plugin, the not-ready ones with problem and guide, Check again = `plugins.check`). An update (a
-card's Update to …, the catalog card's update) is a run with `update: true`: it shows the review only when programs
-or rules change, then provisions the updated plugin's programs the same way, so the agent keeps them. The expanded
+card's Update to …, the catalog card's update) is a run with `update: true`: it shows the review only when the catalog
+review requires it (programs or rules change, agent tools declared, or an unreadable installed copy), then provisions the updated plugin's programs the same way, so the agent keeps them. The expanded
 installed card lists the manifest's required plugins and, per checked program, `data-automatic` and the found `path`
 (ready find/external programs) or "In VERA's program folder". Re-install (`plugins.reinstall`, `Provisioner.reinstall`)
 installs every managed program again (uv `--reinstall`; downloads fetched again, verified and swapped in through the
@@ -80,7 +80,7 @@ counts respect other filters; the results line shows the total. Recently added/u
 before unknown, with stable name/id/source ties. New is UTC day age 0..29. Page sizes are 6/12/24;
 filter changes reset and loaded snapshot mutations clamp pages after catalog metadata settles
 (including failure, which retains offline Installed management). The UI key uses gcTime Infinity;
-QueryClient lifetime retains global filter/tab/page state after long navigation and result-cache expiry,
+QueryClient lifetime retains global filter/sort/page state after long navigation and result-cache expiry,
 independently from workbench draft state. Local/trial/scoped entries never borrow catalog tier or
 publication metadata from id matches. Global folder/ZIP/trial imports retain catalog update
 filter/action when the catalog installed version agrees; same-id scoped records never do. Packs are installed through Install a pack (below); global activation stays absent.
@@ -92,12 +92,12 @@ Fixture-driven `plugin-library.test.ts` and the retained native/browser flows co
 
 Status block and packs (REQ-UX-492e89fb, REQ-UX-157f139c, REQ-UX-5d984350, REQ-FUNC-0817ec80,
 REQ-UX-21440e02, REQ-REL-baf16878): `renderer/components/plugin-status.tsx` renders one block per healthy installed
-card with Dependencies (`dependencyCheck`: unavailable, missing required plugins or VERA-installed programs, external
+card that has dependencies or settings, with Dependencies (`dependencyCheck`: unavailable, missing required plugins or VERA-installed programs, external
 vendor programs, not checked, ready; a missing optional program counts toward none, and its program row reads
-Optional (`data-program-optional`); holds Check, Install and Re-install), Configuration (`configurationCheck`; Configure
-expands the card on its Configuration section) and Use (enabled in the open workbench only, since `plugins.list`
-reports `enabled` for it; Open workbench comes from App: the open workbench's editor, or the folder chooser). The block
-shows Ready only when all three are ready and otherwise names the others ("Not ready: …" for a real problem, "Not
+Optional (`data-program-optional`)) and Configuration (`configurationCheck`; Configure
+expands the card on its Configuration section), each only when the plugin declares any. Check dependencies and Install
+dependencies are in the card's top actions, Re-install under More actions. The block
+shows Ready only when both are ready and otherwise names the others ("Not ready: …" for a real problem, "Not
 checked yet: …" when the only open checks have not run; `plugins.programs` runs on request and its result is kept per
 workbench, so an opened workbench starts unchecked); it keeps `data-readiness` (`programReadiness`)
 for the library filter. `renderer/components/plugin-packs.tsx`: Install a pack lists the index packs with their default
@@ -111,7 +111,7 @@ provisions the plugins installed before it.
 ## Public interface
 
 - The management toolbar's Check all dependencies runs `plugins.check` for each listed plugin without
-  issues, one at a time, and reports completed checks and failures (plugins.tsx `checkAll`).
+  issues, all submitted together, and reports completed checks and failures as they arrive (plugins.tsx `checkAll`).
 - Desktop main `RunPresentation` returns run lists, tail/full logs and plugin program statuses
   verbatim. Owner ID/folder is captured before asynchronous reads and rechecked before publication;
   stale, closed or foreign workbenches return CONFLICT.
@@ -130,7 +130,7 @@ provisions the plugins installed before it.
 
 ## Invariants
 
-- The app's QueryClient defaults to `staleTime: Infinity`; plugin lists, runs and logs use `staleTime: 0` for fresh disk state. Disabled program observers consume only cached explicit check/provision/archive results; opening, filtering or expanding either plugin page never probes versions.
+- The app's QueryClient defaults to `staleTime: Infinity`; plugin lists, runs and logs use `staleTime: 0` for fresh disk state, except the log preview of a finished command, which is read once. Disabled program observers consume only cached explicit check/provision/archive results; opening, filtering or expanding either plugin page never probes versions.
 - Workbench plugin checkboxes read config.plugins.enabled from the owner draft, never list enabled flags. Filtering, paging and list refresh cannot overwrite hidden choices. Private per-workbench presentation queries retain filters for the app session (gcTime Infinity only on UI keys); page clamping waits for list and catalog metadata. Readonly users may browse while mutation controls stay disabled. Unresolved selected IDs remain removable; invalid/untrusted packages cannot be newly selected. Global Plugins navigation hides the existing editor owner (hidden/inert) without discarding its config/instructions draft. Only the plugin presentation unmounts to avoid hidden duplicate controls; its private cache restores filters/section on return to the same workbench and re-reads packages. Switching workbenches or truly leaving the draft still uses the existing confirmation. Top Save/Cancel reuse the config/instructions lifecycle; enabled-set comparison restores clean Save state after a reorder. Explicit dependency configuration never enables a package and find-only SDK setup remains vendor-managed.
 
 ## Change map
