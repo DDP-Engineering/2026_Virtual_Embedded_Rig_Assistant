@@ -32,7 +32,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `kicad` 0.4.1, ecosystem `electronics` (Electronics design pack, group Schematic and PCB (KiCad), default on;
+- `kicad` 0.4.2, ecosystem `electronics` (Electronics design pack, group Schematic and PCB (KiCad), default on;
   activity `design`), Windows x64/Linux x64. Program `kicad-cli`: find `%PATH%` then
   `%ProgramFiles%/KiCad/*/bin/kicad-cli.exe` (Windows), `$PATH` then `/usr/bin/kicad-cli` (Linux), probe
   `kicad-cli version` against `>=10.0,<11`; only `kicad-cli {version,--version,-v,--help,-h} *` is safe and

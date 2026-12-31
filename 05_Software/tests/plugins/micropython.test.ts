@@ -151,7 +151,7 @@ describe("package", () => {
   it("publishes the official micropython package with one pinned helper, two skills, catalog and pack entries", async () => {
     const m = manifest();
     expect(validatePluginManifest(m).issues).toEqual([]);
-    expect(m).toMatchObject({ id: "micropython", version: "0.4.0", platforms: ["windows-x64", "linux-x64"] });
+    expect(m).toMatchObject({ id: "micropython", version: "0.4.1", platforms: ["windows-x64", "linux-x64"] });
     expect(Object.keys(m.programs)).toEqual(["micropython-tool"]);
     expect(m.programs["micropython-tool"]?.install).toEqual({ script: "scripts/micropython_tool.py" });
     expect(readFileSync(script, "utf8")).toContain(
@@ -246,6 +246,11 @@ describe("package", () => {
     expect(
       risk(
         `micropython-tool deploy-files --port COM5 --identity ${PICO} --source app/main.py --base app --startup`,
+      ),
+    ).toBe("irreversible");
+    expect(
+      risk(
+        `micropython-tool install-package --port COM5 --identity ${PICO} --package app --target / --startup`,
       ),
     ).toBe("irreversible");
     const notes = (m.rules ?? []).map((rule) => `${rule.match} ${rule.note ?? ""}`).join("\n");
@@ -790,6 +795,7 @@ describe("deploy-files, remove-file and install-package", () => {
   it("installs a package and its dependencies from the index, checked before the board is touched", async () => {
     const demo = Buffer.from("from dep import D\n");
     const dep = Buffer.from("D = 4\n");
+    const app = Buffer.from("print('package')\n");
     const short = (data: Buffer) => sha256(data).slice(0, 8);
     let tamper = false;
     const routes: Record<string, Buffer | string> = {
@@ -798,6 +804,8 @@ describe("deploy-files, remove-file and install-package", () => {
         deps: [["dep", "latest"]],
       }),
       "/pi/v2/package/6/dep/latest.json": JSON.stringify({ hashes: [["dep.py", short(dep)]] }),
+      "/pi/v2/package/6/app/latest.json": JSON.stringify({ hashes: [["main.py", short(app)]] }),
+      [`/pi/v2/file/${short(app).slice(0, 2)}/${short(app)}`]: app,
       [`/pi/v2/file/${short(demo).slice(0, 2)}/${short(demo)}`]: demo,
       [`/pi/v2/file/${short(dep).slice(0, 2)}/${short(dep)}`]: dep,
     };
@@ -813,7 +821,8 @@ describe("deploy-files, remove-file and install-package", () => {
     });
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
     const index = `http://127.0.0.1:${(server.address() as AddressInfo).port}/pi/v2`;
-    const install = (...packages: string[]) =>
+    const install = (...packages: string[]) => installWith([], ...packages);
+    const installWith = (options: string[], ...packages: string[]) =>
       new Promise<Run>((done) => {
         const child = spawn(
           python,
@@ -823,6 +832,7 @@ describe("deploy-files, remove-file and install-package", () => {
               "install-package",
               "--index",
               index,
+              ...options,
               ...packages.flatMap((name) => ["--package", name]),
             ),
           ],
@@ -849,6 +859,14 @@ describe("deploy-files, remove-file and install-package", () => {
       expect(boardText("/lib/demo/__init__.py")).toBe("from dep import D\n");
       expect(boardText("/lib/dep.py")).toBe("D = 4\n");
       expect(resultOf(await install("demo"))).toMatchObject({ written: 0, unchanged: 2 });
+      const before = boardText("/main.py");
+      const startup = await installWith(["--target", "/"], "app");
+      expect(startup.code, startup.stdout).toBe(2);
+      expect(codes(startup)).toEqual(["startup-file"]);
+      expect(boardText("/main.py")).toBe(before);
+      const allowed = await installWith(["--target", "/", "--startup"], "app");
+      expect(allowed.code, allowed.stdout).toBe(0);
+      expect(boardText("/main.py")).toBe("print('package')\n");
       const missing = await install("nothing");
       expect(missing.code).toBe(2);
       expect(codes(missing)).toEqual(["package-not-found"]);

@@ -95,7 +95,7 @@ def _check(args: Any) -> None:
             raise bad("--duration takes 1 to 3500 s.")
         if not 100 <= args.interval <= 60000:
             raise bad("--interval takes 100 to 60000 ms.")
-        if args.duration * 1000 // args.interval > LIMITS["captureCycles"]:
+        if operations.capture_cycles(args) > LIMITS["captureCycles"]:
             raise bad(f"--duration / --interval gives more than {LIMITS['captureCycles']} cycles.")
 
 

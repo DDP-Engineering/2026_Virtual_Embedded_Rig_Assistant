@@ -102,10 +102,10 @@ entries:
   - category: fixed
     topic: { en: Commands, ro: Comenzi, de: Befehle, fr: Commandes }
     text:
-      en: File names with accents are readable in the output of compilers and other Windows programs.
-      ro: Numele de fișiere cu diacritice se citesc corect în rezultatul compilatoarelor din Windows.
-      de: Dateinamen mit Umlauten sind in der Ausgabe von Compilern und anderen Windows-Programmen lesbar.
-      fr: Les noms de fichiers accentués sont lisibles dans la sortie des compilateurs sous Windows.
+      en: Names with accents are readable in command output, and Cmd works in network folders.
+      ro: Numele cu diacritice se citesc corect în rezultatul comenzilor, iar Cmd merge și în rețea.
+      de: Namen mit Umlauten sind in Befehlsausgaben lesbar, und Cmd läuft auch in Netzwerkordnern.
+      fr: Les noms accentués sont lisibles dans les sorties, et Cmd marche dans les dossiers réseau.
   - category: fixed
     topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
     text:
@@ -128,12 +128,12 @@ entries:
       de: Ein AppImage nennt den Grund, wenn es nicht startet; ohne Tray-Symbole bleibt VERA sichtbar.
       fr: Une AppImage qui ne démarre pas dit pourquoi ; sans icônes système, VERA ne reste plus masqué.
   - category: fixed
-    topic: { en: Commands, ro: Comenzi, de: Befehle, fr: Commandes }
+    topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
     text:
-      en: Cmd commands run in network folders, and Bypass says when it cannot list permanent commands.
-      ro: Comenzile Cmd rulează în foldere de rețea, iar Bypass anunță când nu știe ce e ireversibil.
-      de: Cmd-Befehle laufen in Netzwerkordnern; Bypass meldet, wenn unumkehrbare Befehle unklar sind.
-      fr: Cmd fonctionne dans les dossiers réseau ; Contournement signale une liste de risques illisible.
+      en: The limits of a model of a preset connection can be saved again after its connection test.
+      ro: Limitele unui model al unei conexiuni predefinite se pot salva și după testul conexiunii.
+      de: Die Limits eines Modells einer Vorlagenverbindung lassen sich auch nach dem Test speichern.
+      fr: Les limites d’un modèle d’une connexion prédéfinie s’enregistrent aussi après le test.
   - category: fixed
     topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
     text:

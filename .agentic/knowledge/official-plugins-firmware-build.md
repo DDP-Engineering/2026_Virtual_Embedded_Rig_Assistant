@@ -83,7 +83,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
     build-only, ztest pass/skip/fail on the real Renode 1.17.0 profile, west flash through the real STM32CubeProgrammer
     2.23.0 with no probe attached. No board flashed, no native Ubuntu run yet.
 
-- `platformio` 0.3.0, ecosystem `lab` (pack Embedded lab, group PlatformIO projects, default on; activities
+- `platformio` 0.3.1, ecosystem `lab` (pack Embedded lab, group PlatformIO projects, default on; activities
   build/testing/flash), Windows x64/Linux x64. PlatformIO Core 6.2.0 pinned with its dependency closure; verified:
   `platformio/ststm32@20.0.0` + board `disco_f407vg` + framework `cmsis` (upload `stlink`),
   `platformio/espressif32@6.13.0` + board `esp32dev` + framework `arduino` (upload `esptool`), `platformio/native@1.2.1`,

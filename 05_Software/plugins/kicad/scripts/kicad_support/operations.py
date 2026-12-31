@@ -372,9 +372,7 @@ def jobset_operation(run: Run, file: Path, data: dict[str, Any], only: str | Non
     copy.write_text(json.dumps(rewritten, indent=2), encoding="utf-8")
     before = jobset.snapshot(run.folder)
     project_file = run.folder / f"{run.project.name}.kicad_pro"
-    args = kicad.jobset(copy, project_file if project_file.exists() else run.board if run.project.board else run.schematic)
-    if only:
-        args[3:3] = ["--output", only]
+    args = kicad.jobset(copy, project_file if project_file.exists() else run.board if run.project.board else run.schematic, only)
     output = run.call(args, [], allowed_codes=(0, 6))
     names = jobset.produced(run.folder, before)
     files = []

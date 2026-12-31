@@ -190,7 +190,7 @@ describe("package", { timeout: 60_000 }, () => {
     expect(validatePluginManifest(m).issues).toEqual([]);
     expect(m).toMatchObject({
       id: "platformio",
-      version: "0.3.0",
+      version: "0.3.1",
       ecosystem: "lab",
       platforms: ["windows-x64", "linux-x64"],
     });
@@ -359,7 +359,7 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     expect(bare.json).toMatchObject({
       kind: "platformio-tools",
       status: "pass",
-      helper: "0.3.0",
+      helper: "0.3.1",
       platformio: "6.2.0",
     });
     const full = pio(["tools", "--request", request("tools")]);
@@ -441,6 +441,40 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     expect(runs()).toEqual([]);
     expect(existsSync(join(wb, "build"))).toBe(false);
     expect(calls()).toEqual([]);
+  });
+
+  it("builds test_framework = custom once every runner is approved, and refuses it without a runner", async () => {
+    ini("\n[env:disco_hooked]\nextends = env:disco\ntest_framework = custom\n");
+    const fields = { environment: "disco_hooked", buildDir: "build/custom" };
+    const build = (hooks: Json[] = []) =>
+      pio(["build", "--request", request("custom", { ...fields, hooks })]);
+    const none = build();
+    expect([none.code, none.json.code]).toEqual([2, "preflight"]);
+    expect(none.json.detail.findings).toContainEqual(
+      expect.objectContaining({ code: "test-runner-missing", approvable: false }),
+    );
+    const folders = Array.from({ length: 18 }, (_, i) => `test/test_${String(i).padStart(2, "0")}`);
+    for (const folder of folders) {
+      await mkdir(join(project, folder), { recursive: true });
+      writeFileSync(join(project, folder, "test_custom_runner.py"), `# ${folder}\n`);
+    }
+    await mkdir(join(project, "shared"));
+    writeFileSync(join(project, "shared", "test_custom_runner.py"), "# shared\n");
+    symlinkSync(join(project, "shared"), join(project, "test", "test_linked"), windows ? "junction" : "dir");
+    const files = [...folders, "shared"].map((folder) => `${folder}/test_custom_runner.py`);
+    const hooks = files.map((file) => ({
+      file: `${PROJECT}/${file}`,
+      sha256: sha256(readFileSync(join(project, file))),
+      reason: "reviewed",
+    }));
+    const partial = build(hooks.slice(0, 17));
+    expect([partial.code, partial.json.code]).toEqual([2, "preflight"]);
+    expect(
+      partial.json.detail.findings.filter((f: Json) => f.code === "custom-test-runner" && !f.approved),
+    ).toHaveLength(2);
+    ready("custom", { ...fields, hooks });
+    const approved = build(hooks);
+    expect([approved.code, approved.json.status], approved.stdout).toEqual([0, "pass"]);
   });
 
   it("refuses code hooks unless approved by hash, and never approves the others (L08-B, REQ-SEC-17266b8a, REQ-SEC-82cb079b)", async () => {
@@ -681,7 +715,7 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
       ["package", "tool-scons", "4.41101.0"],
       ["library", "Unity", "2.6.1"],
     ]);
-    expect(a.tools).toMatchObject({ helper: "0.3.0", platformio: "6.2.0" });
+    expect(a.tools).toMatchObject({ helper: "0.3.1", platformio: "6.2.0" });
     expect(a.inputs.before).toEqual(a.inputs.after);
     expect(Object.keys(a.inputs.before)).toContain("src/main.c");
     expect(a.size.usage.flash).toMatchObject({ used: 1144, limit: 1048576 });

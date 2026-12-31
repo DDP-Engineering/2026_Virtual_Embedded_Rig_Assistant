@@ -1,6 +1,6 @@
 format: 1
 id: modbus
-version: 0.1.0
+version: 0.1.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Modbus (RTU and TCP)
 summary: Read, capture, compare and write the declared points of a Modbus TCP or RTU device, with readback and no repeated writes.

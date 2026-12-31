@@ -93,7 +93,7 @@ def resolve(index: str, mpy: str, name: str, version: str | None) -> tuple[dict[
     return files, packages
 
 
-def install(session: Session, cwd: Path, folder: Path, document: dict[str, Any], specs: list[str], target: str, index: str) -> None:
+def install(session: Session, cwd: Path, folder: Path, document: dict[str, Any], specs: list[str], target: str, index: str, startup: bool) -> None:
     mpy_version = session.value(MPY)
     mpy = str(mpy_version) if mpy_version else "py"
     document["index"] = index
@@ -106,11 +106,14 @@ def install(session: Session, cwd: Path, folder: Path, document: dict[str, Any],
         files.update(found)
         installed.extend(package for package in packages if package not in installed)
     document["packages"] = installed
+    boards = {path: remote.path(target.rstrip("/") + "/" + path, "--target") for path in files}
+    replaced = sorted(board for board in boards.values() if remote.startup(board))
+    if replaced and not startup:
+        raise Refused([problem("startup-file", f"The package writes {', '.join(replaced)}; boot.py and main.py run at every start of the board. Add --startup to replace them on purpose; nothing was written to the board.")])
     items = []
     for path, data in sorted(files.items()):
         local = folder / "files" / "package" / Path(*path.split("/"))
         local.parent.mkdir(parents=True, exist_ok=True)
         local.write_bytes(data)
-        board = remote.path(target.rstrip("/") + "/" + path, "--target")
-        items.append({"source": workspace.relative(cwd, local), "remote": board, "data": data})
+        items.append({"source": workspace.relative(cwd, local), "remote": boards[path], "data": data})
     deploy.run_many(session, folder, document, items)

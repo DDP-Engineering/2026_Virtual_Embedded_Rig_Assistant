@@ -1,6 +1,6 @@
 format: 1
 id: micropython
-version: 0.4.0
+version: 0.4.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: MicroPython
 summary: Copy files, deploy and run scripts, install packages on a MicroPython board and capture its console.
@@ -61,7 +61,7 @@ rules:
     risk: device-write
     note: Downloads the micropython-lib package and its dependencies from the package index on this computer, checks each file against the index hash, then interrupts the running program and writes them below /lib (or --target) through verified temporary copies. The code runs when the board imports it.
     timeout: 1800
-  - match: "micropython-tool {deploy-file,deploy-files} * --startup *"
+  - match: "micropython-tool {deploy-file,deploy-files,install-package} * --startup *"
     risk: irreversible
     note: Replaces boot.py or main.py, which run at every start of the board; a faulty one can lock out the REPL until the firmware is reinstalled.
     timeout: 900

@@ -1,4 +1,4 @@
-# REQ-DATA-c32834e3 — kicad-tool 0.4.1: command line, work copy, result documents and operations
+# REQ-DATA-c32834e3 — kicad-tool 0.4.2: command line, work copy, result documents and operations
 
 Programs of the official plugin `kicad` (`05_Software/plugins/kicad/`): `kicad-cli`, a find for the
 user's KiCad, and `kicad-tool`, a standard-library PEP 723 script (`scripts/kicad_tool.py` with the

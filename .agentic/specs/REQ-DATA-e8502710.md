@@ -141,7 +141,7 @@ needs a persistent write (`write-class`). The payload must fit one ATT write: wi
 min(512, mtu - 3), without response at most the characteristic's `max_write_without_response_size`
 (`payload-too-large`, nothing sent). The write is sent once: `delivery` is `acknowledged` (write with response
 returned), `refused` (ATT error, with `attError`), `sent` (without response) or `unknown` (timeout or disconnect while
-writing, or an ATT error 0x05, 0x08, 0x0C or 0x0F, which ends `pairing-required`); `retried` is always false. `readBack` reads the characteristic once after an acknowledged or sent write and
+writing, or an error without an ATT code); `retried` is always false. `readBack` reads the characteristic once after an acknowledged or sent write and
 records `matches` true/false. The device's effect is `effect: unknown` unless a read-back matches; Stop never undoes a
 write.
 

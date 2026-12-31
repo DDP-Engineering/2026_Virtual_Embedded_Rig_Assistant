@@ -31,7 +31,7 @@ helper under a sitecustomize guard that refuses sockets and processes, real modb
 
 ## Purpose and boundaries
 
-`modbus` 0.1.0 (ecosystem `industrial`, pack `industrial` "Industrial communications", group "Modbus RTU and TCP",
+`modbus` 0.1.1 (ecosystem `industrial`, pack `industrial` "Industrial communications", group "Modbus RTU and TCP",
 default on; activities testing, communication, debug; Windows x64 and Linux x64) runs one program, `modbus-tool`
 (`scripts/modbus_tool.py`, PEP 723, `pymodbus==3.16.2`, `pyserial==3.5`, timeout 120 s, env
 `MODBUS_REGISTRY=${workbench}/lab/resources.json`, `resources {option: --device, kinds: [modbus-device], grace: 5,
@@ -119,7 +119,7 @@ modbus profile `pump-vfd.json` (placeholder names only).
   readback are sent once. An answer with another function code counts as no answer. A call whose worst-case time
   (every timeout and retry) could exceed 110 s, or a capture's duration plus one cycle 3590 s, is refused as
   `time-budget`, so VERA never kills a run before it writes its result.
-- capture runs one cycle per interval slot until its duration ends and skips the slots a slow cycle overran.
+- capture reads at once, then runs one cycle per interval slot until its duration ends, and skips the slots a slow cycle overran.
 - Every refusal (registry and its approved hash, profile, points, value, limits, effect acknowledgement, run folder)
   comes before the connection opens; a declared identity is checked with FC 43/14 before any point request
   (`identity-mismatch`, `identity-unknown` block the run).

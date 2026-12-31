@@ -30,7 +30,7 @@ workbench files; `install-package` takes micropython-lib package names and write
 | `deploy-file` | device options, `--source FILE --remote PATH [--expect-sha256 HEX \| --expect-absent] [--mkdir] [--startup]` | interrupts, writes the file system | yes |
 | `deploy-files` | device options, `--source FILE` (1-64, 4 MiB in all) `[--base DIR, default .] [--remote DIR, default /] [--startup]` | interrupts, writes the file system | yes |
 | `remove-file` | device options, `--remote PATH [--expect-sha256 HEX]` | interrupts, removes a file or an empty folder | yes |
-| `install-package` | device options, `--package NAME[@VERSION]` (repeatable) `[--target DIR, default /lib] [--index URL]` | interrupts, writes the file system | yes, `files/package/` |
+| `install-package` | device options, `--package NAME[@VERSION]` (repeatable) `[--target DIR, default /lib] [--index URL] [--startup]` | interrupts, writes the file system | yes, `files/package/` |
 | `run-file` | device options, `--source FILE [--timeout 1..3500, default 60] [--max-output 1024..1048576, default 65536]` | soft reset, runs code | yes, `output.txt` |
 | `capture-output` | device options, `--duration 1..600` | none, or interrupt and soft reset with `--restart` | yes, `output.txt` |
 | `reset` | device options, `--mode soft\|hard` | restarts the board | yes |
@@ -86,7 +86,8 @@ VERA never reads them as paths on the computer.
 
 A remote path is absolute, at most 255 characters and 16 segments, with no empty, `.` or `..` segment, no backslash
 and no control character; else `blocked remote-path`. A `deploy-file` target named `boot.py` or `main.py` (any
-folder) needs `--startup`, else `blocked startup-file`. A target ending in `.vera-part` is `remote-path`.
+folder) needs `--startup`, else `blocked startup-file`; so does a package of `install-package` that holds one, refused
+after the downloads and before anything is written to the board. A target ending in `.vera-part` is `remote-path`.
 
 ### files and read-file (REQ-FUNC-d8afbfa0, REQ-FUNC-9d90c56e)
 
@@ -186,7 +187,7 @@ sha256}`, `drive {root, chip, info}`, `copied`, `after {address, identity, vid, 
 
 ### Documents
 
-Common fields: `format: 1`, `kind: "micropython-tool-result"`, `tool: "micropython-tool 0.4.0"`, `operation`, `runId`,
+Common fields: `format: 1`, `kind: "micropython-tool-result"`, `tool: "micropython-tool 0.4.1"`, `operation`, `runId`,
 `startedAt`, `finishedAt`, `status` (`pass`, `fail`, `incomplete`, `blocked`, `error`), `errors [{code, message}]`,
 `warnings`, and for device operations `port {address, identity, stable}`, `firmware`, `application`. Run folders hold
 `result.json` and `report.md`; `resultPath` names the run folder's result.json (paths in documents are relative to the working directory); stdout repeats the document with long lists cut to 11 000 UTF-16 units

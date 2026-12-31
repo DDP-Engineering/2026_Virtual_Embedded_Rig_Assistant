@@ -1076,6 +1076,21 @@ describe("capture, stop and compare", { timeout: 90_000 }, () => {
     ]);
     expect(bits.code, bits.stdout).toBe(0);
     expect(bits.json.capture.stats.ready).toMatchObject({ missing: 0, min: 1, max: 1, mean: 1, last: true });
+    const long = mt([
+      "capture",
+      "--device",
+      "vfd",
+      "--profile",
+      await profile("vfd.json"),
+      "--point",
+      "power",
+      "--duration",
+      "1",
+      "--interval",
+      "5000",
+    ]);
+    expect(long.code, long.stdout).toBe(0);
+    expect(long.json.capture).toMatchObject({ rows: 1, stats: { power: { samples: 1, last: 12.5 } } });
     await sim({ faults: [{ function: 3, action: "drop", times: -1 }] });
     const started = Date.now();
     const slow = mt([

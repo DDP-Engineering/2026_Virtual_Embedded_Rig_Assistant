@@ -116,8 +116,8 @@ cycles. Abbreviated options are refused. The registry is the file `$MODBUS_REGIS
 - The readback reads the same point once and compares the raw words: equal is `readback: confirmed` (physical
   confirmed, status pass); different is `readback-mismatch` (status fail, physical unknown). With `readback: false`
   the write is `readback: not-evaluated` and the physical state is unknown (status pass).
-- capture reads the points once per slot of the interval, starting at 0, and takes at most floor(duration / interval)
-  slots; a cycle that overruns its slot skips the slots it missed. It writes `capture.csv` (`time_s` and one column per point; an empty cell is a missing sample) and per point
+- capture reads the points once per slot of the interval, starting at 0, and takes at most ceil(duration / interval)
+  slots, so an interval longer than the duration reads once; a cycle that overruns its slot skips the slots it missed. It writes `capture.csv` (`time_s` and one column per point; an empty cell is a missing sample) and per point
   `{samples, missing, min, max, mean, last}` (a bit counts 1 when true, so its mean is the share of true samples). Missing samples from timeouts are counted; three timed-out cycles in a
   row end the capture as `device-silent` (incomplete). An exception response ends it (section 6). A capture with
   missing samples is incomplete (`missing-samples`); one without is pass.

@@ -94,6 +94,13 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - On Windows, file names with accents in the output of gcc and other non-UTF-8 programs are readable.
 - The AppImage keeps the Chromium sandbox; where Linux refuses it, a message names the cause and the solution.
 - Installers no longer carry five unused packages of the ONNX Runtime browser build and type declarations.
+- Limits of a preset connection's models can be saved after a connection test found tool support.
+- A repeated delegated launch with another role is a conflict instead of returning the first session.
+- kicad 0.4.2: `jobset --output` runs the chosen output; before, KiCad got a wrong command.
+- modbus 0.1.1: a capture whose interval is longer than its duration reads once instead of passing empty.
+- ble-tools 0.2.3: a write that the device refuses until it is paired is reported as refused, not unknown.
+- micropython 0.4.1: `install-package` writes `boot.py` or `main.py` only with `--startup`.
+- platformio 0.3.1: `test_framework = custom` builds once every custom test runner file is approved.
 - freecad 0.5.0: files, pictures, comparison, board fit and FEM use a part where its container places it.
 - freecad 0.7.0: models that VERA made no longer open with every object hidden in FreeCAD 1.1.
 

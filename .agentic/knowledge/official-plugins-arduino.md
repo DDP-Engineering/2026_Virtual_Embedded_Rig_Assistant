@@ -120,14 +120,14 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   2026-11-30-esp32-bringup-path). The arduino-build-fix skill states a core's size before its install. Network
   upload and native Ubuntu are pending.
 
-- `micropython` 0.4.0, ecosystem `micropython` (Arduino pack, group "MicroPython", default on; ESP32 pack, group
+- `micropython` 0.4.1, ecosystem `micropython` (Arduino pack, group "MicroPython", default on; ESP32 pack, group
   "MicroPython", default off; activities `flash`, `testing`), Windows x64 and Linux x64. Program `micropython-tool` =
   `scripts/micropython_tool.py` (PEP 723, `mpremote==1.29.0`, `pyserial==3.5`, `platformdirs==4.14.0`), timeout 300 s,
   subcommand help for `deploy-file`, `deploy-files`, `remove-file`, `install-package`, `run-file`, `flash-uf2`; `deviceOptions`
   `--remote`, `--path`, `--target` (board paths VERA never reads as host paths). Risks: `ports`, `report` safe;
   `identify`, `files`, `read-file`, `capture-output`, `reset` device-read (notes: interrupts or restarts the running
   program; read-file 900 s, capture-output 660 s); `deploy-file`, `run-file` device-write (900 s, 3600 s), `deploy-files` (1800 s), `remove-file`, `install-package` (1800 s) device-write;
-  `{deploy-file,deploy-files} * --startup *` irreversible. The helper
+  `{deploy-file,deploy-files,install-package} * --startup *` irreversible. The helper
   uses mpremote's `SerialTransport` and sends only fixed snippets: no REPL, connect, exec, eval or mount
   operation; flash-uf2 is the only firmware operation. Device operations list the ports first (`port-missing`, `identity-mismatch`), open the raw REPL without a
   soft reset (run-file with one), refuse firmware other than MicroPython >=1.22 (`incompatible-firmware`), and leave the
@@ -219,8 +219,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 - arduino-tool sets `sys.dont_write_bytecode` before importing `arduino_support`, so a run leaves the installed package
   unchanged; it writes only run folders under the workbench and the VERA Arduino environment.
 - micropython-tool sets `sys.dont_write_bytecode` before importing `micropython_support`, writes only run folders under the
-  workbench, never stores run-file code on the board and deploy-file and deploy-files write boot.py/main.py
-  only with `--startup`.
+  workbench, never stores run-file code on the board and writes boot.py/main.py only with `--startup`.
 - circuitpython-tool sets `sys.dont_write_bytecode`, reaches the network only in prepare-libraries, writes a volume only in
   deploy (never boot.py without `--boot`, never boot_out.txt).
 

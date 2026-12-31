@@ -54,10 +54,11 @@ One file, with an expectation about what it replaces:
 ## Libraries and clean-up
 
 - `micropython-tool install-package --port ... --identity ... --package aioble` installs a micropython-lib package
-  (`name` or `name@version`; repeat `--package` for several) and its dependencies into `/lib` (`--target` for
-  another folder). The files are downloaded on this computer and checked against the package index before the
-  board is touched; `package-not-found` or `download-failed` leave the board as it was. A driver that is not in
-  micropython-lib goes to the workbench and onto the board with `deploy-files`.
+  (`name` or `name@version`; repeat `--package` for several) and its dependencies into `/lib` (`--target` for another
+  folder; a package that holds `boot.py` or `main.py` needs `--startup`). The files are downloaded on this computer
+  and checked against the package index before the board is touched; `package-not-found` or `download-failed` leave
+  the board as it was. A driver that is not in micropython-lib goes to the workbench and onto the board with
+  `deploy-files`.
 - `micropython-tool remove-file --port ... --identity ... --remote /lib/old.py` removes one file (or an empty
   folder); `--expect-sha256` refuses a file that is not the one you inspected. Remove only what the user asked for.
 

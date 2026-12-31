@@ -55,7 +55,7 @@ class Backend:
         if isinstance(error, exc.BleakGATTProtocolError):
             code = int(error.code)
             if code in PAIRING:
-                return pairing(during, f"ATT error {code:#04x}")
+                return pairing(during, f"ATT error {code:#04x}", attError=code)
             if code in NOT_PERMITTED:
                 return Ended("fail", "not-permitted", f"The device does not permit {during} (ATT error {code:#04x}).", attError=code)
             return Ended("fail", "gatt-error", f"The device answered {during} with ATT error {code:#04x}.", attError=code)
@@ -67,9 +67,10 @@ class Backend:
         return Ended("incomplete", "gatt-error", f"{during} failed: {type(error).__name__}: {text[:200]}")
 
 
-def pairing(during: str, detail: str) -> Ended:
+def pairing(during: str, detail: str, **fields: Any) -> Ended:
     return Ended(
         "blocked",
         "pairing-required",
         f"The device needs pairing or encryption for {during} ({detail}). Pair it in the operating system's Bluetooth settings (the device may show or ask for a PIN there), then run again; ble-tool never pairs, unpairs or enters a PIN.",
+        **fields,
     )

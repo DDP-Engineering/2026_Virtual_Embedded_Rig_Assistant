@@ -238,6 +238,19 @@ def _libraries(report: Report, config: Config, request: Request, environment: st
             _library_manifest(report, child, environment)
 
 
+def _test_runners(test_dir: Path) -> list[Path]:
+    runners: list[Path] = []
+    seen: set[str] = set()
+    for root, folders, files in os.walk(test_dir, followlinks=True):
+        real = os.path.normcase(os.path.realpath(root))
+        if real in seen:
+            folders.clear()
+            continue
+        seen.add(real)
+        runners += [Path(root, name) for name in files if name.casefold() == "test_custom_runner.py"]
+    return sorted(runners)
+
+
 def _environment(report: Report, config: Config, request: Request, environment: str) -> None:
     options = config.options(environment)
 
@@ -276,14 +289,13 @@ def _environment(report: Report, config: Config, request: Request, environment: 
         if not REGISTRY.fullmatch(entry.strip()):
             report.add(Finding("library-spec", "lib_deps entries must be exact registry releases owner/name@X.Y.Z.",
                                value=entry[:200], **where("lib_deps")))
-    if str(config.value(environment, "test_framework") or "unity") == "custom":
-        report.add(Finding("custom-test-runner", "test_framework custom loads test_custom_runner.py into PlatformIO.",
+    runners = _test_runners(config.folders["test_dir"])
+    for runner in runners:
+        _file_finding(report, "custom-test-runner", runner, "A custom Unity/PlatformIO test runner (Python).",
+                      environment=environment)
+    if not runners and str(config.value(environment, "test_framework") or "unity") == "custom":
+        report.add(Finding("test-runner-missing", "test_framework custom needs a test_custom_runner.py in test_dir.",
                            value="custom", **where("test_framework")))
-    test_dir = config.folders["test_dir"]
-    if test_dir.is_dir():
-        for runner in sorted(test_dir.rglob("test_custom_runner.py"))[:16]:
-            _file_finding(report, "custom-test-runner", runner, "A custom Unity/PlatformIO test runner (Python).",
-                          environment=environment)
     if config.value(environment, "test_testing_command"):
         report.add(Finding("testing-command", "test_testing_command runs a program of the project's choice.",
                            value=str(config.value(environment, "test_testing_command"))[:200],

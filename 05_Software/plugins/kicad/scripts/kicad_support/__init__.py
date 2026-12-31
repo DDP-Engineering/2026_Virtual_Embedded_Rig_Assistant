@@ -1,3 +1,3 @@
 FORMAT = 1
 TOOL = "kicad-tool"
-VERSION = "0.4.1"
+VERSION = "0.4.2"

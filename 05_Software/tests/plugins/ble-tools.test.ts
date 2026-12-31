@@ -224,7 +224,7 @@ describe("package", () => {
   it("publishes the official ble-tools package with one pinned helper, a supervised device, skills, catalog and pack", async () => {
     const m = manifest();
     expect(validatePluginManifest(m).issues).toEqual([]);
-    expect(m).toMatchObject({ id: "ble-tools", version: "0.2.2", platforms: ["windows-x64", "linux-x64"] });
+    expect(m).toMatchObject({ id: "ble-tools", version: "0.2.3", platforms: ["windows-x64", "linux-x64"] });
     expect(Object.keys(m.programs)).toEqual(["ble-tool"]);
     const program = m.programs["ble-tool"];
     expect(program?.install).toEqual({ script: "scripts/ble_tool.py" });
@@ -395,7 +395,7 @@ describe("package", () => {
       "advertis(e|ing)_start",
     ])
       expect(source).not.toContain(call);
-    expect(bt(["--version"]).stdout.trim()).toBe("ble-tool 0.2.2");
+    expect(bt(["--version"]).stdout.trim()).toBe("ble-tool 0.2.3");
     expect(events()).toEqual([]);
   });
 
@@ -1106,6 +1106,13 @@ describe("writes", { timeout: 60_000 }, () => {
     const refused = write(file, "--characteristic", "fan-level", "--write", "off");
     expect(refused.code).toBe(1);
     expect(refused.json.write).toMatchObject({ delivery: "refused", attError: 0x13, retried: false });
+    await setBench({ fan: { writeError: 0x05 } });
+    const unpaired = write(file, "--characteristic", "fan-level", "--write", "off");
+    expect(unpaired.json).toMatchObject({
+      status: "blocked",
+      errors: [{ code: "pairing-required" }],
+      write: { delivery: "refused", attError: 0x05, retried: false },
+    });
     await setBench();
     const blink = write(file, "--characteristic", "led", "--write", "blink");
     expect(blink.json.write).toMatchObject({ delivery: "sent", response: false, effect: "unknown" });
@@ -1122,8 +1129,8 @@ describe("writes", { timeout: 60_000 }, () => {
       status: "incomplete",
       write: { delivery: "unknown", retried: false },
     });
-    expect(events("write")).toHaveLength(4);
-    expect(events("connect")).toHaveLength(4);
+    expect(events("write")).toHaveLength(5);
+    expect(events("connect")).toHaveLength(5);
   });
 
   it("refuses a subscription to a state-changing characteristic without --side-effects", async () => {

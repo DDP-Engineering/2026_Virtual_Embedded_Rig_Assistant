@@ -152,5 +152,6 @@ def dxf(board: Path, layers: list[str], folder: Path) -> list[str]:
     return ["pcb", "export", "dxf", "--layers", _layers(layers), "--output-units", "mm", "--mode-multi", "--output", str(folder), str(board)]
 
 
-def jobset(file: Path, project: Path) -> list[str]:
-    return ["jobset", "run", "--file", str(file), str(project)]
+def jobset(file: Path, project: Path, only: str | None = None) -> list[str]:
+    output = ["--output", only] if only else []
+    return ["jobset", "run", "--file", str(file), *output, str(project)]

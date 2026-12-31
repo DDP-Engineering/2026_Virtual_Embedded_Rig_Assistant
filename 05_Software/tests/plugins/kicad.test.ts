@@ -193,7 +193,7 @@ it("publishes the official kicad package, its pack and two installed skills", as
   expect(validatePluginManifest(m).issues).toEqual([]);
   expect(m).toMatchObject({
     id: "kicad",
-    version: "0.4.1",
+    version: "0.4.2",
     ecosystem: "electronics",
     platforms: ["windows-x64", "linux-x64"],
   });
@@ -400,6 +400,22 @@ it("keeps every kicad-cli call within one run's time budget (R30)", () => {
 });
 
 describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
+  it("passes one jobset output as an option of its own, beside the jobset file (REQ-FUNC-6f0b8d37)", () => {
+    const code = [
+      "import json, sys",
+      "from pathlib import Path",
+      "sys.path.insert(0, sys.argv[1])",
+      "from kicad_support import kicad",
+      "print(json.dumps([kicad.jobset(Path('a.kicad_jobset'), Path('a.kicad_pro'), only) for only in (None, 'fab')]))",
+    ].join("\n");
+    const run = spawnSync(python, ["-c", code, scripts], { encoding: "utf8", env: sourceEnv() });
+    expect(run.status, run.stderr).toBe(0);
+    expect(JSON.parse(run.stdout)).toEqual([
+      ["jobset", "run", "--file", "a.kicad_jobset", "a.kicad_pro"],
+      ["jobset", "run", "--file", "a.kicad_jobset", "--output", "fab", "a.kicad_pro"],
+    ]);
+  });
+
   let dir: string;
   beforeAll(async () => {
     dir = await workbench("plain");
@@ -411,7 +427,7 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
   it("prints its version and refuses only command lines it cannot run (REQ-DATA-c32834e3)", () => {
     const version = kt(["--version"], dir);
     expect(version.code).toBe(0);
-    expect(version.stdout.trim()).toBe("kicad-tool 0.4.1");
+    expect(version.stdout.trim()).toBe("kicad-tool 0.4.2");
     for (const help of [["--help"], ["erc", "--help"], ["export", "--help"], ["query", "--help"]]) {
       const shown = kt(help, dir);
       expect(shown.code, help.join(" ")).toBe(0);
@@ -937,7 +953,7 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     expect(doc).toMatchObject({
       format: 1,
       tool: "kicad-tool",
-      version: "0.4.1",
+      version: "0.4.2",
       operation: "erc",
       runId: "doc-1",
       truncated: false,
@@ -2141,6 +2157,16 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       "'C:/kicad-tool-must-not-write-here/fab.zip' -> 'kicad-tool-out/1/fab.zip'",
     );
     await expect(stat("C:/kicad-tool-must-not-write-here")).rejects.toThrow();
+    const one = ok([
+      "jobset",
+      "--project",
+      "board/defects.kicad_pro",
+      "--run-id",
+      "job-2",
+      "--output",
+      "77b3fe2d-ef03-59ce-91eb-deeee5c53e4b",
+    ]);
+    expect(one.summary.files).toEqual(["electronics-results/job-2/exports/jobset/1/fab.zip"]);
     expect(await sources()).toEqual(pristine);
   });
 
@@ -2484,7 +2510,7 @@ it.skipIf(!uv || !kicad10)(
       const statuses = await provisioner.install("kicad");
       expect(statuses).toMatchObject([
         { name: "kicad-cli", kind: "find", state: "ready", version: located?.version },
-        { name: "kicad-tool", kind: "script", state: "ready", version: "0.4.1" },
+        { name: "kicad-tool", kind: "script", state: "ready", version: "0.4.2" },
       ]);
       const plugin = await store.load("kicad");
       const resolved = await provisioner.resolve(plugin, "kicad-tool");

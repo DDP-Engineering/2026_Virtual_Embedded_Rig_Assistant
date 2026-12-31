@@ -97,7 +97,8 @@ the effective values of the selected environment (all environments for inspect-p
 | `library-limit` | more than 256 library folders in one of those folders | no |
 | `scons-variable` | a `$` in an effective `extra_scripts` or `lib_extra_dirs` entry or a library `build.extraScript` (SCons expands it after the preflight) | no |
 | `scons-expression` | a `$` substitution SCons would evaluate as Python in any effective environment or `[platformio]` value or library `build` field: anything but `$$`, `$(`, `$)`, `$NAME` or `${NAME}` with a plain name (`${len('x')}`, `$NAME.attr`) | no |
-| `custom-test-runner` | `test_framework = custom`, or a `test_custom_runner.py` under `test_dir` | the runner file only; the finding of `test_framework = custom` names no file and always refuses |
+| `custom-test-runner` | each `test_custom_runner.py` under `test_dir`, linked folders included | yes (the runner file) |
+| `test-runner-missing` | `test_framework = custom` without a `test_custom_runner.py` under `test_dir` | no |
 | `local-board` | a `boards_dir` JSON for the environment's board | yes (the board file) |
 | `testing-command` | `test_testing_command` | no |
 | `shell-flag` | a value item beginning with `!` - raw items split as PlatformIO splits them (by line, else by `, `) and every effective item after interpolation; also library `build.flags/srcFlags/unflags` (SCons runs it through the shell) | no |

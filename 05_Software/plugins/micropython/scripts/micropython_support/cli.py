@@ -86,6 +86,7 @@ def _parser() -> Parser:
     package.add_argument("--package", action="append", required=True, help="name or name@version; repeat for several")
     package.add_argument("--target", default="/lib")
     package.add_argument("--index", default=packages.INDEX)
+    package.add_argument("--startup", action="store_true")
     commands["run-file"].add_argument("--source", required=True)
     commands["run-file"].add_argument("--timeout", type=int, default=60)
     commands["run-file"].add_argument("--max-output", type=int, default=65536)
@@ -242,7 +243,7 @@ def _device(cwd: Path, spelled: Path, args: Any, document: dict[str, Any]) -> in
                 elif args.operation == "remove-file":
                     operations.remove_file(session, document, args.remote, args.expect_sha256)
                 elif args.operation == "install-package":
-                    packages.install(session, cwd, folder, document, args.package, args.target, args.index)
+                    packages.install(session, cwd, folder, document, args.package, args.target, args.index, args.startup)
                 elif args.operation == "run-file":
                     operations.run_file(session, cwd, folder, document, data, args.timeout, args.max_output)
                 else:

@@ -217,8 +217,8 @@ onnxruntime-node 1.30.0. Each `src/models/<model-id>/model-manifest.json` pins t
 for that model to an immutable upstream revision by size and SHA-256. `npm run prepare:model`
 verifies the BGE Small EN v1.5 and Multilingual E5 Small assets. Downloaded assets are ignored
 by Git. The package prepares and includes the BGE model used for local inference, with its
-manifest beside its assets under `resources/models/<model-id>/`. ADR0015 records the BGE
-retrieval evaluation. The runtime disables remote model loading.
+manifest beside its assets under `resources/models/<model-id>/`. The runtime disables remote
+model loading.
 
 Generated artifacts and `package-report.json` reside in `release_tmp/{test,release}/`.
 `release_tmp/` is an ignored, rebuildable packaging workspace, including staging directories;

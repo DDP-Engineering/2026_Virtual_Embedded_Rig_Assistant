@@ -77,6 +77,10 @@ def prepare(args: Any, document: dict[str, Any], cwd: Path, spelled: Path) -> Pl
     return plan
 
 
+def capture_cycles(args: Any) -> int:
+    return math.ceil(args.duration * 1000 / args.interval)
+
+
 def _budget(args: Any, device: registries.Device, points: list[profiles.Point]) -> None:
     timeout = args.timeout / 1000
     attempts = 1 + args.retries
@@ -222,7 +226,7 @@ class Session:
         assert self.folder is not None
         points = self.plan.points
         self.document["points"] = [point.meta() for point in points]
-        cycles = self.args.duration * 1000 // self.args.interval
+        cycles = capture_cycles(self.args)
         path = self.folder / "capture.csv"
         samples: dict[str, list[Any]] = {point.name: [] for point in points}
         missing = {point.name: 0 for point in points}
